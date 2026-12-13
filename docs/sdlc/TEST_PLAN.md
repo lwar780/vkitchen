@@ -1,6 +1,6 @@
 # VKitchen — Test Plan
 
-**Status:** pre-alpha vertical slice. The pins were corrected after the first CI failure; the current `main` has a green GitHub Actions run with **86 core unit tests passing, lint clean, and five debug APKs assembled**. Hardware/bench items below remain pending.
+**Status:** pre-alpha vertical slice. The pins were corrected after the first CI failure; the current `main` has a green GitHub Actions run with **96 unit tests passing (89 core + 7 data), lint clean, and five debug APKs assembled**. Hardware/bench items below remain pending.
 **Scope:** `:core` (Kotlin/JVM), `:data` (Android library), `:ui` (Compose library), `:app-phone` (driver/rider), `:app-wear` (driver/rider), `:app-headunit` (driver).
 **Authority:** [`CORE_API.md`](../architecture/CORE_API.md) is the frozen contract; vectors below use its names and signatures.
 **Related:** [PRD](../product/PRD.md) §8, [ARCHITECTURE](../architecture/ARCHITECTURE.md), [PLAN](PLAN.md), [RISKS](RISKS.md).
