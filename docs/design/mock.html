@@ -1,0 +1,3232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VKitchen Auto — surface mocks</title>
+<style>
+  :root {
+    --bg: #080a0b;
+    --panel: #101516;
+    --line: rgba(235, 241, 236, 0.10);
+    --line-strong: rgba(235, 241, 236, 0.18);
+    --ink: #eef1ec;
+    --ink-2: #b6beb8;
+    --muted: #98a29c;
+    --dim: #7b857f;
+    --amber: #efa43f;
+    --amber-hi: #ffd08a;
+    --amber-wash: rgba(239, 164, 63, 0.12);
+    --teal: #63c3b2;
+    --teal-hi: #b7e6dd;
+    --teal-wash: rgba(99, 195, 178, 0.10);
+    --red: #e26850;
+    --red-wash: rgba(226, 104, 80, 0.12);
+    --display: "Avenir Next Condensed", "DIN Condensed", "Arial Narrow", "Helvetica Neue", sans-serif;
+    --sans: "Avenir Next", "Helvetica Neue", "Segoe UI", sans-serif;
+    --mono: "SF Mono", "Menlo", "Consolas", "Liberation Mono", monospace;
+    --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+    --hu-scale: 0.55;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background:
+      radial-gradient(900px 620px at 6% -10%, rgba(239, 164, 63, 0.075), transparent 62%),
+      radial-gradient(820px 640px at 102% 4%, rgba(99, 195, 178, 0.05), transparent 62%),
+      linear-gradient(180deg, #090b0c 0%, #080a0b 55%, #070909 100%);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 14px;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background-image:
+      linear-gradient(rgba(255, 255, 255, 0.021) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255, 255, 255, 0.021) 1px, transparent 1px);
+    background-size: 76px 76px;
+    -webkit-mask-image: radial-gradient(1200px 900px at 48% -5%, #000 0%, transparent 82%);
+    mask-image: radial-gradient(1200px 900px at 48% -5%, #000 0%, transparent 82%);
+  }
+
+  body::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    opacity: 0.18;
+    background-image: repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.015) 0 1px, transparent 1px 3px);
+  }
+
+  .page {
+    position: relative;
+    z-index: 1;
+    width: min(1600px, 100%);
+    margin: 0 auto;
+    padding: 26px 34px 18px;
+  }
+
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  /* ---------- Page header ---------- */
+
+  .page-head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 44px;
+    padding-bottom: 13px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .eyebrow {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0;
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: 0.19em;
+    text-transform: uppercase;
+    color: var(--ink-2);
+  }
+  .eyebrow .rule {
+    width: 32px;
+    height: 1px;
+    background: var(--amber);
+    box-shadow: 0 0 8px rgba(239, 164, 63, 0.4);
+  }
+  .eyebrow .eyebrow-rev { color: var(--dim); letter-spacing: 0.12em; }
+
+  h1 {
+    margin: 8px 0 0;
+    font-family: var(--display);
+    font-weight: 700;
+    font-size: clamp(44px, 4vw, 58px);
+    line-height: 0.92;
+    letter-spacing: 0.005em;
+    color: var(--ink);
+  }
+  h1 .dash {
+    font-family: var(--sans);
+    font-weight: 300;
+    color: #5f6862;
+    padding: 0 0.08em;
+    font-size: 0.78em;
+  }
+  h1 em {
+    font-family: var(--serif);
+    font-style: italic;
+    font-weight: 400;
+    font-size: 0.55em;
+    letter-spacing: -0.01em;
+    color: #dfc9a7;
+  }
+
+  .header-line {
+    display: flex;
+    align-items: baseline;
+    gap: 16px;
+    margin: 8px 0 0;
+  }
+  .subtitle {
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .subtitle .sep { color: var(--amber); padding: 0 3px; }
+  .tagline {
+    font-family: var(--serif);
+    font-style: italic;
+    font-size: 14px;
+    letter-spacing: 0.005em;
+    color: #cdbba1;
+  }
+  .tagline::before {
+    content: "";
+    display: inline-block;
+    width: 18px;
+    height: 1px;
+    margin-right: 12px;
+    vertical-align: middle;
+    background: #4b544e;
+  }
+
+  .legend {
+    flex: 0 0 306px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    padding-left: 22px;
+    border-left: 1px solid var(--line);
+  }
+  .legend-title {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    margin: 0 0 2px;
+    font-family: var(--mono);
+    font-size: 8.5px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--amber);
+  }
+  .legend-title .legend-mark {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    border: 1px solid var(--amber);
+    background: var(--amber-wash);
+  }
+  .legend ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 2px;
+  }
+  .legend li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 9.5px;
+    letter-spacing: 0.015em;
+    color: var(--muted);
+  }
+  .legend .swatch {
+    flex: 0 0 8px;
+    width: 8px;
+    height: 8px;
+    border-radius: 2px;
+  }
+  .swatch-amber { background: var(--amber); }
+  .swatch-teal { background: var(--teal); border-radius: 50%; }
+  .swatch-demo {
+    background: transparent;
+    border: 1px dashed rgba(239, 164, 63, 0.7);
+  }
+  .legend-note {
+    margin: 2px 0 0;
+    font-family: var(--mono);
+    font-size: 7.5px;
+    letter-spacing: 0.05em;
+    color: var(--dim);
+  }
+
+  /* ---------- Three moments ---------- */
+
+  .moments {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    padding: 7px 0 9px;
+    margin-bottom: 14px;
+    border-bottom: 1px solid var(--line);
+  }
+  .moments-label {
+    flex: 0 0 auto;
+    font-family: var(--mono);
+    font-size: 8px;
+    letter-spacing: 0.17em;
+    text-transform: uppercase;
+    color: var(--dim);
+  }
+  .moments ol {
+    display: flex;
+    align-items: baseline;
+    gap: 26px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .moments li {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    white-space: nowrap;
+  }
+  .moments li b {
+    font-family: var(--mono);
+    font-size: 7.5px;
+    font-weight: 500;
+    color: var(--amber);
+  }
+  .moments li span {
+    font-family: var(--mono);
+    font-size: 8.5px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ink-2);
+  }
+  .moments li small {
+    font-family: var(--sans);
+    font-size: 9.5px;
+    letter-spacing: 0;
+    color: var(--dim);
+  }
+  .moments li + li::before {
+    content: "";
+    width: 1px;
+    height: 10px;
+    margin-right: 18px;
+    background: var(--line);
+    align-self: center;
+  }
+
+  /* ---------- Device layout ---------- */
+
+  .devices {
+    display: grid;
+    grid-template-columns: 490px 408px minmax(0, 1fr);
+    gap: 26px;
+    align-items: start;
+  }
+
+  .device { min-width: 0; position: relative; }
+
+  .device-meta {
+    display: flex;
+    align-items: baseline;
+    gap: 9px;
+    padding: 0 2px 6px;
+    margin-bottom: 10px;
+    border-bottom: 1px solid var(--line);
+    font-family: var(--mono);
+    font-size: 8.5px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--dim);
+  }
+  .meta-index { color: var(--amber); font-weight: 600; }
+  .meta-name { color: var(--ink); font-weight: 600; letter-spacing: 0.16em; }
+  .meta-spec {
+    margin-left: auto;
+    font-size: 8px;
+    letter-spacing: 0.07em;
+    color: var(--dim);
+  }
+
+  /* ---------- Watch ---------- */
+
+  .watch-shell {
+    position: relative;
+    width: 490px;
+    height: 490px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background:
+      radial-gradient(circle at 33% 24%, #404542 0%, #1a1e1d 17%, #0c0e0d 52%, #050606 100%);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow:
+      0 38px 72px -30px rgba(0, 0, 0, 0.95),
+      inset 0 2px 0 rgba(255, 255, 255, 0.10),
+      inset 0 -3px 8px rgba(0, 0, 0, 0.85);
+  }
+  .watch-shell::before {
+    content: "";
+    position: absolute;
+    inset: 2px;
+    border-radius: 50%;
+    background:
+      repeating-conic-gradient(from -0.2deg,
+        rgba(255, 255, 255, 0.16) 0deg 0.5deg,
+        rgba(0, 0, 0, 0.55) 0.5deg 1.55deg,
+        rgba(255, 255, 255, 0.03) 1.55deg 3deg);
+    opacity: 0.34;
+    pointer-events: none;
+    z-index: 0;
+    -webkit-mask: radial-gradient(circle closest-side at 50% 50%, transparent 0 92.2%, #000 92.8% 98.5%, transparent 99%);
+    mask: radial-gradient(circle closest-side at 50% 50%, transparent 0 92.2%, #000 92.8% 98.5%, transparent 99%);
+  }
+
+  .bezel-index {
+    position: absolute;
+    top: 8px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 2px;
+    height: 7px;
+    border-radius: 1px;
+    background: rgba(255, 255, 255, 0.38);
+    z-index: 4;
+    pointer-events: none;
+  }
+
+  .watch-shell::after {
+    content: "";
+    position: absolute;
+    inset: 12px;
+    border-radius: 50%;
+    background: linear-gradient(150deg, rgba(255, 255, 255, 0.07), transparent 34%, transparent 72%, rgba(0, 0, 0, 0.4));
+    pointer-events: none;
+  }
+  .watch-crown {
+    position: absolute;
+    top: 190px;
+    right: -3px;
+    width: 10px;
+    height: 56px;
+    border-radius: 3px;
+    background: repeating-linear-gradient(180deg, #4c524e 0 2px, #232725 2px 5px);
+    border: 1px solid #0b0d0c;
+    box-shadow: 1px 1px 3px rgba(0, 0, 0, 0.8), inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+    z-index: 5;
+  }
+
+  .watch-screen {
+    position: relative;
+    z-index: 1;
+    width: 454px;
+    height: 454px;
+    border-radius: 50%;
+    overflow: hidden;
+    background:
+      radial-gradient(circle at 50% 26%, #101718 0%, #080c0d 56%, #040606 100%);
+    box-shadow:
+      inset 0 0 0 2px #000,
+      inset 0 0 34px rgba(0, 0, 0, 0.85);
+  }
+  .watch-screen::before {
+    content: "";
+    position: absolute;
+    inset: 5px;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.055);
+    pointer-events: none;
+    z-index: 4;
+  }
+  .watch-content {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+  }
+
+  .w-top {
+    position: absolute;
+    top: 46px;
+    left: 0;
+    right: 0;
+    padding: 0 96px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .w-time {
+    font-family: var(--display);
+    font-weight: 600;
+    font-size: 25px;
+    line-height: 1;
+    letter-spacing: 0.05em;
+    color: #f4f6f1;
+    font-variant-numeric: tabular-nums;
+  }
+  .w-live {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-family: var(--mono);
+    font-size: 7px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #93a09a;
+  }
+  .dot {
+    display: inline-block;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    flex: 0 0 5px;
+  }
+  .dot-teal {
+    background: var(--teal);
+    box-shadow: 0 0 8px rgba(99, 195, 178, 0.65);
+  }
+
+  .w-health {
+    position: absolute;
+    top: 94px;
+    left: 0;
+    right: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+  .w-health-icon {
+    width: 44px;
+    height: 44px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    border: 1px solid rgba(99, 195, 178, 0.34);
+    background: rgba(99, 195, 178, 0.09);
+    color: var(--teal);
+    box-shadow: 0 0 24px -6px rgba(99, 195, 178, 0.35);
+  }
+  .w-health-icon svg { width: 22px; height: 22px; }
+  .w-health-title {
+    margin-top: 9px;
+    font-family: var(--display);
+    font-weight: 600;
+    font-size: 24px;
+    line-height: 1;
+    letter-spacing: 0.01em;
+    color: #f2f5ef;
+  }
+  .w-health-sub {
+    margin-top: 4px;
+    font-family: var(--mono);
+    font-size: 6.5px;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: #849089;
+  }
+
+  .w-card {
+    position: absolute;
+    top: 194px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 272px;
+    height: 84px;
+    display: grid;
+    grid-template-columns: 1.12fr 1fr;
+    border-radius: 18px;
+    background: linear-gradient(155deg, rgba(255, 255, 255, 0.065), rgba(255, 255, 255, 0.022));
+    border: 1px solid rgba(255, 255, 255, 0.085);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+    overflow: hidden;
+  }
+  .w-cell {
+    padding: 8px 12px 7px;
+    display: flex;
+    flex-direction: column;
+  }
+  .w-cell + .w-cell { border-left: 1px solid rgba(255, 255, 255, 0.08); }
+  .w-label {
+    font-family: var(--mono);
+    font-size: 6.5px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #8e9992;
+  }
+  .w-value {
+    margin-top: 2px;
+    font-family: var(--display);
+    font-weight: 600;
+    font-size: 29px;
+    line-height: 1;
+    letter-spacing: 0.005em;
+    color: #eff2ed;
+    font-variant-numeric: tabular-nums;
+  }
+  .w-value span {
+    margin-left: 2px;
+    font-family: var(--mono);
+    font-size: 8px;
+    font-weight: 400;
+    color: #939e97;
+  }
+  .w-state {
+    margin-top: auto;
+    font-family: var(--mono);
+    font-size: 6px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--teal);
+  }
+  .w-state.is-calm { color: #9aa59e; }
+
+  .w-trip {
+    position: absolute;
+    top: 288px;
+    left: 0;
+    right: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+  .w-trip-label {
+    font-family: var(--mono);
+    font-size: 6.5px;
+    letter-spacing: 0.13em;
+    text-transform: uppercase;
+    color: #7f8b84;
+  }
+  .w-trip-main {
+    margin-top: 2px;
+    display: flex;
+    align-items: baseline;
+    gap: 7px;
+  }
+  .w-trip-main b {
+    font-family: var(--display);
+    font-weight: 600;
+    font-size: 18px;
+    letter-spacing: 0.01em;
+    color: #e6eae4;
+    font-variant-numeric: tabular-nums;
+  }
+  .w-trip-main span {
+    font-family: var(--mono);
+    font-size: 7px;
+    letter-spacing: 0.02em;
+    color: #87928b;
+  }
+
+  .w-alert {
+    position: absolute;
+    top: 344px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 272px;
+    height: 46px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 13px;
+    border-radius: 23px;
+    background: rgba(255, 255, 255, 0.035);
+    border: 1px solid rgba(99, 195, 178, 0.26);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.035);
+  }
+  .w-alert svg { flex: 0 0 14px; width: 14px; height: 14px; color: var(--teal); }
+  .w-alert-k {
+    font-family: var(--mono);
+    font-size: 7.5px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: #a8b2ac;
+  }
+  .w-alert-v {
+    margin-left: auto;
+    font-family: var(--mono);
+    font-size: 8px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--teal-hi);
+  }
+  .w-alert .chev { margin-left: 5px; color: #5f6b64; }
+
+  .w-dots {
+    position: absolute;
+    bottom: 51px;
+    left: 0;
+    right: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+  }
+  .w-dots i {
+    display: block;
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: #39423d;
+  }
+  .w-dots i.active { width: 14px; height: 4px; border-radius: 2px; background: var(--teal); box-shadow: 0 0 6px rgba(99, 195, 178, 0.45); }
+
+  .w-rotate {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 34px;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    font-family: var(--mono);
+    font-size: 6.5px;
+    letter-spacing: 0.10em;
+    text-transform: uppercase;
+    color: #849089;
+    white-space: nowrap;
+    pointer-events: none;
+  }
+  .w-rotate svg { width: 9px; height: 9px; color: #839089; flex: 0 0 9px; }
+  .w-rotate b { color: var(--teal); font-weight: 600; }
+  .w-rotate .slash { color: #4c5650; padding: 0 1px; }
+
+  /* ---------- Phone ---------- */
+
+  .phone-shell {
+    position: relative;
+    width: 408px;
+    height: 862px;
+    padding: 9px;
+    border-radius: 56px;
+    background: linear-gradient(145deg, #3d433f 0%, #111413 20%, #060807 58%, #262b28 100%);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    box-shadow:
+      0 52px 90px -38px rgba(0, 0, 0, 0.98),
+      inset 0 2px 0 rgba(255, 255, 255, 0.09);
+  }
+  .phone-screen {
+    position: relative;
+    width: 390px;
+    height: 844px;
+    border-radius: 47px;
+    overflow: hidden;
+    background: #080b0c;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06), inset 0 0 28px rgba(0, 0, 0, 0.95);
+  }
+  .phone-ui {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    background:
+      radial-gradient(420px 300px at 78% -4%, rgba(239, 164, 63, 0.075), transparent 64%),
+      radial-gradient(360px 280px at 0% 44%, rgba(99, 195, 178, 0.045), transparent 70%),
+      linear-gradient(180deg, #0a0e0f 0%, #080c0d 60%, #070a0b 100%);
+  }
+  .island {
+    position: absolute;
+    top: 10px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 106px;
+    height: 28px;
+    border-radius: 14px;
+    background: #000;
+    z-index: 10;
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.045);
+  }
+  .island::after {
+    content: "";
+    position: absolute;
+    top: 10px;
+    right: 14px;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 40% 35%, #27343a, #070b0d 70%);
+    box-shadow: 0 0 0 1px #0b1113;
+  }
+
+  .statusbar {
+    flex: 0 0 48px;
+    height: 48px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 26px 0;
+    font-family: var(--display);
+    font-weight: 600;
+    font-size: 13px;
+    letter-spacing: 0.02em;
+    color: #f2f5f0;
+    font-variant-numeric: tabular-nums;
+  }
+  .status-icons {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: #e9ede8;
+  }
+  .status-icons svg { display: block; }
+
+  .appbar {
+    flex: 0 0 56px;
+    height: 56px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 16px;
+  }
+  .brand-mark {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    display: grid;
+    place-items: center;
+    background: linear-gradient(145deg, #ffc778, var(--amber) 55%, #c98026);
+    color: #1a1206;
+    font-family: var(--display);
+    font-weight: 700;
+    font-size: 12px;
+    letter-spacing: 0.02em;
+    box-shadow: 0 2px 8px rgba(239, 164, 63, 0.22);
+  }
+  .brand-stack { display: flex; flex-direction: column; line-height: 1.1; min-width: 0; }
+  .brand-name {
+    font-family: var(--display);
+    font-weight: 600;
+    font-size: 16px;
+    letter-spacing: 0.005em;
+    color: var(--ink);
+    white-space: nowrap;
+  }
+  .brand-sub {
+    margin-top: 2px;
+    font-family: var(--mono);
+    font-size: 6.5px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--dim);
+    white-space: nowrap;
+  }
+  .conn-pill {
+    margin-left: auto;
+    height: 26px;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding: 0 8px;
+    border-radius: 13px;
+    background: rgba(99, 195, 178, 0.075);
+    border: 1px solid rgba(99, 195, 178, 0.28);
+    font-family: var(--mono);
+    font-size: 7px;
+    letter-spacing: 0.1em;
+    color: #a9ded4;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .conn-pill .dot { width: 5px; height: 5px; flex-basis: 5px; }
+  .ro-badge {
+    height: 26px;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 0 7px;
+    border-radius: 7px;
+    border: 1px solid rgba(255, 255, 255, 0.13);
+    background: rgba(255, 255, 255, 0.025);
+    font-family: var(--mono);
+    font-size: 6.5px;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: #a5afa9;
+    white-space: nowrap;
+  }
+  .ro-badge svg { width: 8px; height: 9px; }
+
+  .phone-body {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    padding: 7px 16px 0;
+  }
+
+  .today-head {
+    flex: 0 0 42px;
+    height: 42px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .today-title {
+    margin: 0;
+    font-family: var(--display);
+    font-weight: 600;
+    font-size: 27px;
+    line-height: 1;
+    letter-spacing: 0.01em;
+    color: var(--ink);
+  }
+  .today-meta {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 2px;
+    text-align: right;
+  }
+  .today-date {
+    font-family: var(--mono);
+    font-size: 7px;
+    letter-spacing: 0.11em;
+    text-transform: uppercase;
+    color: var(--dim);
+  }
+  .today-car {
+    font-family: var(--mono);
+    font-size: 7.5px;
+    letter-spacing: 0.03em;
+    color: #9aa59e;
+  }
+
+  .check-card {
+    flex: 0 0 226px;
+    height: 226px;
+    padding: 12px 14px 11px;
+    display: flex;
+    flex-direction: column;
+    border-radius: 21px;
+    background:
+      radial-gradient(240px 160px at 12% 0%, rgba(99, 195, 178, 0.10), transparent 70%),
+      linear-gradient(160deg, #12191a 0%, #0d1213 100%);
+    border: 1px solid rgba(99, 195, 178, 0.17);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 18px 34px -26px #000;
+  }
+  .check-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex: 0 0 14px;
+  }
+  .check-kicker {
+    font-family: var(--mono);
+    font-size: 7.5px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: #8fc6bb;
+  }
+  .check-time {
+    font-family: var(--mono);
+    font-size: 7px;
+    letter-spacing: 0.06em;
+    color: #718078;
+  }
+  .check-result {
+    flex: 0 0 44px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 3px;
+  }
+  .check-icon {
+    flex: 0 0 36px;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: rgba(99, 195, 178, 0.11);
+    border: 1px solid rgba(99, 195, 178, 0.32);
+    color: var(--teal);
+  }
+  .check-icon svg { width: 18px; height: 18px; }
+  .check-copy b {
+    display: block;
+    font-family: var(--display);
+    font-weight: 600;
+    font-size: 23px;
+    line-height: 1;
+    letter-spacing: 0.005em;
+    color: #f1f5ef;
+  }
+  .check-copy span {
+    display: block;
+    margin-top: 3px;
+    font-family: var(--mono);
+    font-size: 6.5px;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: #87958d;
+  }
+  .check-list {
+    margin: 8px 0 0;
+    padding: 0;
+    list-style: none;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+  }
+  .check-row {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border-top: 1px solid rgba(255, 255, 255, 0.07);
+    min-height: 0;
+  }
+  .check-row svg { flex: 0 0 12px; width: 12px; height: 12px; color: var(--teal); }
+  .check-name {
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.005em;
+    color: #dfe4de;
+  }
+  .check-detail {
+    margin-left: 2px;
+    font-family: var(--mono);
+    font-size: 7.5px;
+    letter-spacing: 0.01em;
+    color: #839089;
+  }
+  .check-state {
+    margin-left: auto;
+    font-family: var(--mono);
+    font-size: 6.5px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #9fd4c9;
+  }
+
+  .trip-card {
+    flex: 0 0 208px;
+    height: 208px;
+    margin-top: 10px;
+    padding: 12px 14px 11px;
+    display: flex;
+    flex-direction: column;
+    border-radius: 21px;
+    background: linear-gradient(160deg, #111718 0%, #0d1213 100%);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.035);
+  }
+  .trip-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .trip-title {
+    font-family: var(--mono);
+    font-size: 8px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #a1aba5;
+  }
+  .trip-when {
+    font-family: var(--mono);
+    font-size: 6.5px;
+    letter-spacing: 0.06em;
+    color: #707d75;
+  }
+  .trip-main {
+    display: flex;
+    align-items: flex-end;
+    gap: 16px;
+    margin-top: 4px;
+  }
+  .trip-distance {
+    display: flex;
+    align-items: baseline;
+    gap: 3px;
+  }
+  .trip-distance b {
+    font-family: var(--display);
+    font-weight: 600;
+    font-size: 38px;
+    line-height: 0.9;
+    letter-spacing: -0.01em;
+    color: #f3f6f1;
+    font-variant-numeric: tabular-nums;
+  }
+  .trip-distance span {
+    font-family: var(--mono);
+    font-size: 8px;
+    color: #95a19a;
+  }
+  .trip-duration {
+    display: flex;
+    align-items: baseline;
+    gap: 3px;
+    padding-bottom: 2px;
+  }
+  .trip-duration b {
+    font-family: var(--display);
+    font-weight: 600;
+    font-size: 18px;
+    color: #cbd2cc;
+    font-variant-numeric: tabular-nums;
+  }
+  .trip-duration span {
+    font-family: var(--mono);
+    font-size: 6.5px;
+    color: #829087;
+  }
+  .trip-route {
+    margin-top: 5px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--mono);
+    font-size: 7px;
+    letter-spacing: 0.03em;
+    color: #909b94;
+  }
+  .trip-route .route-dot {
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: var(--amber);
+  }
+  .trip-route .arrow { color: #59645d; padding: 0 2px; }
+  .trip-route .avg { margin-left: auto; color: #69766e; }
+  .trip-rule {
+    margin-top: 8px;
+    height: 1px;
+    background-image: linear-gradient(90deg, rgba(255, 255, 255, 0.14) 40%, transparent 40%);
+    background-size: 6px 1px;
+  }
+  .trip-metrics {
+    margin-top: 6px;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .trip-metric { padding-left: 9px; border-left: 1px solid rgba(255, 255, 255, 0.07); }
+  .trip-metric:first-child { padding-left: 0; border-left: 0; }
+  .trip-metric span {
+    display: block;
+    font-family: var(--mono);
+    font-size: 6px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #77847c;
+  }
+  .trip-metric b {
+    display: block;
+    margin-top: 2px;
+    font-family: var(--display);
+    font-weight: 600;
+    font-size: 16px;
+    line-height: 1;
+    color: #dde3dd;
+    font-variant-numeric: tabular-nums;
+  }
+  .trip-metric b small {
+    font-family: var(--mono);
+    font-size: 6.5px;
+    font-weight: 400;
+    color: #8d9992;
+    margin-left: 2px;
+  }
+  .trip-foot {
+    margin-top: auto;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-family: var(--mono);
+    font-size: 6.5px;
+    letter-spacing: 0.04em;
+    color: #93a29a;
+  }
+  .trip-foot svg { width: 9px; height: 9px; color: var(--teal); }
+
+  .live-strip {
+    flex: 0 0 84px;
+    height: 84px;
+    margin-top: 10px;
+    padding: 8px 0 7px;
+    border-top: 1px solid rgba(255, 255, 255, 0.085);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.085);
+  }
+  .live-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    height: 12px;
+  }
+  .live-title {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-family: var(--mono);
+    font-size: 6.5px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #9fd4c9;
+  }
+  .live-title .dot { width: 4px; height: 4px; flex-basis: 4px; }
+  .live-note {
+    font-family: var(--mono);
+    font-size: 6px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #6d7a72;
+  }
+  .live-grid {
+    height: 52px;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    margin-top: 4px;
+  }
+  .live-cell {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding-left: 10px;
+    border-left: 1px solid rgba(255, 255, 255, 0.07);
+  }
+  .live-cell:first-child { padding-left: 0; border-left: 0; }
+  .live-cell span {
+    font-family: var(--mono);
+    font-size: 6px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: #78857d;
+  }
+  .live-cell b {
+    margin-top: 4px;
+    font-family: var(--display);
+    font-weight: 600;
+    font-size: 17px;
+    line-height: 1;
+    letter-spacing: 0.01em;
+    color: #e8ede7;
+    font-variant-numeric: tabular-nums;
+  }
+  .live-cell b small {
+    font-family: var(--mono);
+    font-size: 6px;
+    font-weight: 400;
+    color: #8a968e;
+    margin-left: 2px;
+  }
+
+  .health-line {
+    flex: 0 0 34px;
+    height: 34px;
+    margin-top: 8px;
+    padding: 0 2px;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+  }
+  .health-k {
+    font-family: var(--mono);
+    font-size: 6px;
+    letter-spacing: 0.11em;
+    text-transform: uppercase;
+    color: #77847c;
+  }
+  .health-track { display: flex; align-items: center; gap: 3px; }
+  .health-track i {
+    display: block;
+    width: 11px;
+    height: 3px;
+    border-radius: 2px;
+    background: #303c36;
+  }
+  .health-track i.is-on { background: rgba(99, 195, 178, 0.72); }
+  .health-state {
+    font-family: var(--mono);
+    font-size: 6px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #9fd4c9;
+  }
+  .health-fuel {
+    margin-left: auto;
+    font-family: var(--mono);
+    font-size: 6px;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: #97a39b;
+    white-space: nowrap;
+  }
+
+  .sync-row {
+    margin-top: auto;
+    padding: 6px 2px 9px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-family: var(--mono);
+    font-size: 6.5px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #6d7a72;
+  }
+  .demo-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 6px;
+    border-radius: 4px;
+    border: 1px dashed rgba(239, 164, 63, 0.38);
+    color: #c19961;
+    font-size: 6px;
+    letter-spacing: 0.09em;
+  }
+
+  .nav {
+    flex: 0 0 74px;
+    height: 74px;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    border-top: 1px solid rgba(255, 255, 255, 0.085);
+    background: rgba(7, 10, 11, 0.72);
+    padding-bottom: 6px;
+  }
+  .nav-item {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    font-size: 8.5px;
+    letter-spacing: 0.02em;
+    color: #7f8a83;
+  }
+  .nav-item svg { width: 20px; height: 20px; }
+  .nav-item.is-active { color: var(--amber); }
+  .nav-item.is-active::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 22px;
+    height: 2px;
+    border-radius: 1px;
+    background: var(--amber);
+    box-shadow: 0 0 8px rgba(239, 164, 63, 0.5);
+  }
+
+  /* ---------- Head unit ---------- */
+
+  .hu-scaler {
+    width: calc(1044px * var(--hu-scale));
+    height: calc(620px * var(--hu-scale));
+    position: relative;
+  }
+  .hu-unit {
+    width: 1044px;
+    height: 620px;
+    padding: 10px;
+    border-radius: 18px;
+    background: linear-gradient(155deg, #3e4440 0%, #171b19 9%, #080a09 46%, #050706 100%);
+    border: 1px solid #3a403c;
+    box-shadow:
+      0 42px 80px -38px rgba(0, 0, 0, 0.98),
+      inset 0 1px 0 rgba(255, 255, 255, 0.15);
+    transform: scale(var(--hu-scale));
+    transform-origin: top left;
+  }
+  .hu-screen {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    border-radius: 9px;
+    border: 1px solid rgba(255, 255, 255, 0.075);
+    overflow: hidden;
+    background:
+      radial-gradient(760px 420px at 48% 2%, #111919 0%, #0a0e0f 48%, #060909 100%);
+    display: grid;
+    grid-template-columns: 188px minmax(0, 1fr) 292px;
+  }
+  .hu-screen::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.017) 0 1px, transparent 1px 4px);
+    opacity: 0.5;
+    z-index: 5;
+  }
+  .hu-screen::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(115deg, rgba(255, 255, 255, 0.04), transparent 30%, transparent 82%, rgba(255, 255, 255, 0.02));
+    z-index: 4;
+  }
+  .hu-screen > * { position: relative; z-index: 2; }
+
+  .hu-rail {
+    display: flex;
+    flex-direction: column;
+    padding: 19px 16px 17px;
+    border-right: 1px solid rgba(255, 255, 255, 0.075);
+  }
+  .hu-brand { display: flex; align-items: center; gap: 10px; }
+  .hu-brand .brand-mark {
+    width: 32px;
+    height: 32px;
+    border-radius: 9px;
+    font-size: 13px;
+  }
+  .hu-brand-name {
+    font-family: var(--display);
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1;
+    letter-spacing: 0.005em;
+    white-space: nowrap;
+  }
+  .hu-brand-sub {
+    margin-top: 3px;
+    font-family: var(--mono);
+    font-size: 8.5px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--dim);
+  }
+
+  .hu-clock {
+    margin-top: 28px;
+    font-family: var(--display);
+    font-weight: 600;
+    font-size: 68px;
+    line-height: 0.82;
+    letter-spacing: 0.02em;
+    color: #f3f5f0;
+    font-variant-numeric: tabular-nums;
+  }
+  .hu-date {
+    margin-top: 9px;
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: #8d9891;
+  }
+
+  .hu-live {
+    margin-top: 22px;
+    padding: 12px 12px 11px;
+    border-radius: 10px;
+    background: rgba(99, 195, 178, 0.055);
+    border: 1px solid rgba(99, 195, 178, 0.26);
+  }
+  .hu-live-row {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-family: var(--mono);
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    color: #b7e6dd;
+  }
+  .hu-live-row .dot { width: 6px; height: 6px; flex-basis: 6px; box-shadow: 0 0 9px rgba(99, 195, 178, 0.8); }
+  .hu-live-sub {
+    margin-top: 7px;
+    font-family: var(--mono);
+    font-size: 9.5px;
+    letter-spacing: 0.03em;
+    color: #839089;
+  }
+  .hu-live-meta {
+    margin-top: 6px;
+    display: flex;
+    justify-content: space-between;
+    font-family: var(--mono);
+    font-size: 8.5px;
+    letter-spacing: 0.04em;
+    color: #6e7b74;
+    text-transform: uppercase;
+  }
+
+  .hu-demo {
+    margin-top: 14px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 9px 10px;
+    border-radius: 8px;
+    border: 1px dashed rgba(239, 164, 63, 0.38);
+    font-family: var(--mono);
+    font-size: 9px;
+    line-height: 1.45;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: #d9ac6d;
+  }
+  .hu-demo svg { flex: 0 0 13px; width: 13px; height: 13px; margin-top: 1px; color: var(--amber); }
+  .hu-demo small {
+    display: block;
+    color: #8c7a60;
+    font-size: 7.5px;
+    letter-spacing: 0.05em;
+  }
+
+  .hu-rail-foot {
+    margin-top: auto;
+    padding-top: 14px;
+    border-top: 1px solid rgba(255, 255, 255, 0.06);
+  }
+  .hu-rail-foot .k {
+    font-family: var(--mono);
+    font-size: 8.5px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #78837c;
+  }
+  .hu-rail-foot .v {
+    margin-top: 3px;
+    font-family: var(--mono);
+    font-size: 10.5px;
+    letter-spacing: 0.03em;
+    color: var(--ink-2);
+  }
+  .hu-signal { display: flex; align-items: flex-end; gap: 3px; margin-top: 9px; }
+  .hu-signal i { display: block; width: 6px; background: #3f4a44; border-radius: 1px; }
+  .hu-signal i:nth-child(1) { height: 5px; }
+  .hu-signal i:nth-child(2) { height: 8px; }
+  .hu-signal i:nth-child(3) { height: 11px; }
+  .hu-signal i:nth-child(4) { height: 14px; background: var(--teal); }
+
+  .hu-center {
+    display: flex;
+    flex-direction: column;
+    padding: 16px 22px 14px;
+    min-width: 0;
+  }
+
+  .hu-banner {
+    flex: 0 0 44px;
+    height: 44px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 12px;
+    border-radius: 10px;
+    background: linear-gradient(100deg, rgba(99, 195, 178, 0.095), rgba(99, 195, 178, 0.025));
+    border: 1px solid rgba(99, 195, 178, 0.26);
+    box-shadow: inset 3px 0 0 rgba(99, 195, 178, 0.55);
+  }
+  .hu-banner-icon {
+    flex: 0 0 24px;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: rgba(99, 195, 178, 0.12);
+    border: 1px solid rgba(99, 195, 178, 0.32);
+    color: var(--teal);
+  }
+  .hu-banner-icon svg { width: 13px; height: 13px; }
+  .hu-banner b {
+    display: block;
+    font-family: var(--sans);
+    font-weight: 600;
+    font-size: 12.5px;
+    line-height: 1.2;
+    letter-spacing: 0.005em;
+    color: #dff1ec;
+  }
+  .hu-banner small {
+    display: block;
+    margin-top: 1px;
+    font-family: var(--mono);
+    font-size: 8px;
+    letter-spacing: 0.05em;
+    color: #8db1aa;
+  }
+  .hu-banner-tag {
+    margin-left: auto;
+    font-family: var(--mono);
+    font-size: 8px;
+    letter-spacing: 0.11em;
+    text-transform: uppercase;
+    color: #8fc6bb;
+    padding: 3px 6px;
+    border: 1px solid rgba(99, 195, 178, 0.24);
+    border-radius: 3px;
+  }
+
+  .hu-gauge {
+    position: relative;
+    width: 402px;
+    height: 402px;
+    margin: 3px auto 0;
+    flex: 0 0 402px;
+  }
+  .hu-gauge svg { display: block; width: 100%; height: 100%; overflow: visible; }
+  .gauge-track {
+    fill: none;
+    stroke: #222a28;
+    stroke-width: 16;
+    stroke-linecap: round;
+  }
+  .gauge-redline {
+    fill: none;
+    stroke: #b95f48;
+    stroke-width: 13;
+    stroke-linecap: round;
+    opacity: 0.8;
+  }
+  .gauge-progress {
+    fill: none;
+    stroke: var(--amber);
+    stroke-width: 16;
+    stroke-linecap: round;
+    filter: drop-shadow(0 0 6px rgba(239, 164, 63, 0.28));
+  }
+  .gauge-ticks { stroke: #4e5954; stroke-width: 1.6; }
+  .gauge-tick-labels {
+    fill: #808b84;
+    font-family: var(--mono);
+    font-size: 13px;
+    text-anchor: middle;
+    dominant-baseline: central;
+  }
+  .gauge-knob { fill: var(--amber-hi); }
+  .gauge-knob-halo { fill: var(--amber); opacity: 0.15; }
+  .hu-readout {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    transform: translateY(-5px);
+    pointer-events: none;
+  }
+  .hu-speed { display: flex; align-items: baseline; gap: 7px; line-height: 0.8; }
+  .hu-speed b {
+    font-family: var(--display);
+    font-weight: 600;
+    font-size: 112px;
+    letter-spacing: -0.03em;
+    color: #f7f9f4;
+    font-variant-numeric: tabular-nums;
+  }
+  .hu-speed span {
+    font-family: var(--mono);
+    font-size: 14px;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: #aab4ae;
+  }
+  .hu-rpm {
+    margin-top: 15px;
+    font-family: var(--mono);
+    font-size: 17px;
+    letter-spacing: 0.07em;
+    color: #e0b478;
+    font-variant-numeric: tabular-nums;
+  }
+  .hu-rpm span { color: #7f8a83; font-size: 12px; letter-spacing: 0.12em; }
+  .hu-gear-mini {
+    margin-top: 9px;
+    width: 30px;
+    height: 24px;
+    display: grid;
+    place-items: center;
+    border-radius: 5px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    font-family: var(--display);
+    font-size: 14px;
+    font-weight: 600;
+    color: #b9c2bc;
+  }
+
+  .hu-last {
+    margin-top: auto;
+    padding-top: 9px;
+    border-top: 1px solid rgba(255, 255, 255, 0.07);
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .hu-last-main {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    min-width: 0;
+  }
+  .hu-last-k {
+    font-family: var(--mono);
+    font-size: 8.5px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #7d8981;
+    white-space: nowrap;
+  }
+  .hu-last-v {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.01em;
+    color: #c0c9c3;
+    white-space: nowrap;
+  }
+  .hu-last-clear {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-family: var(--mono);
+    font-size: 8.5px;
+    letter-spacing: 0.04em;
+    color: #9fd4c9;
+    white-space: nowrap;
+  }
+  .hu-last-clear svg { width: 10px; height: 10px; }
+
+  .hu-side {
+    display: flex;
+    flex-direction: column;
+    padding: 17px 16px 16px;
+    border-left: 1px solid rgba(255, 255, 255, 0.075);
+  }
+  .hu-side-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: 9px;
+  }
+  .hu-side-head .k {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: #98a39c;
+  }
+  .hu-side-head .c {
+    font-family: var(--mono);
+    font-size: 8.5px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #6e7972;
+  }
+
+  .hu-vital {
+    flex: 0 0 112px;
+    padding: 13px 13px 12px;
+    border-radius: 11px;
+    background: linear-gradient(158deg, rgba(255, 255, 255, 0.045), rgba(255, 255, 255, 0.012));
+    border: 1px solid rgba(255, 255, 255, 0.075);
+  }
+  .hu-vital + .hu-vital { margin-top: 9px; }
+  .hu-vital-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .hu-vital-label {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.13em;
+    text-transform: uppercase;
+    color: #8c9790;
+  }
+  .hu-vital-flag {
+    font-family: var(--mono);
+    font-size: 8px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--teal);
+  }
+  .hu-vital-val {
+    margin-top: 5px;
+    font-family: var(--display);
+    font-weight: 600;
+    font-size: 46px;
+    line-height: 0.9;
+    letter-spacing: 0.005em;
+    color: #eff2ed;
+    font-variant-numeric: tabular-nums;
+  }
+  .hu-vital-val span {
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 400;
+    color: #939e97;
+    margin-left: 4px;
+  }
+  .hu-vital-sub {
+    margin-top: 7px;
+    font-family: var(--mono);
+    font-size: 8.5px;
+    letter-spacing: 0.03em;
+    color: #808d85;
+  }
+
+  .hu-quiet {
+    flex: 1;
+    min-height: 0;
+    margin-top: 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    text-align: center;
+    border-radius: 11px;
+    border: 1px dashed rgba(255, 255, 255, 0.11);
+    background: rgba(255, 255, 255, 0.015);
+  }
+  .hu-quiet-icon {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    border: 1px solid rgba(99, 195, 178, 0.26);
+    background: rgba(99, 195, 178, 0.07);
+    color: var(--teal);
+  }
+  .hu-quiet-icon svg { width: 15px; height: 15px; }
+  .hu-quiet b {
+    font-family: var(--sans);
+    font-weight: 500;
+    font-size: 11px;
+    letter-spacing: 0.01em;
+    color: #c9d1cb;
+  }
+  .hu-quiet span {
+    font-family: var(--mono);
+    font-size: 8px;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: #728078;
+  }
+  .hu-ro {
+    margin-top: 10px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--mono);
+    font-size: 8px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #68766e;
+  }
+  .hu-ro svg { width: 9px; height: 10px; }
+
+  /* ---------- Row headers + gallery caption ---------- */
+
+  .moments-caption {
+    margin-left: auto;
+    font-family: var(--serif);
+    font-style: italic;
+    font-size: 12.5px;
+    letter-spacing: 0.005em;
+    color: #b9a68b;
+    white-space: nowrap;
+  }
+
+  .row-block + .row-block { margin-top: 26px; }
+
+  .row-head {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    margin: 0 0 10px;
+  }
+  .row-index {
+    font-family: var(--mono);
+    font-size: 8px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    color: var(--amber);
+  }
+  .row-kicker {
+    font-family: var(--mono);
+    font-size: 8px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--amber);
+  }
+  .row-head h2 {
+    margin: 0;
+    font-family: var(--display);
+    font-weight: 600;
+    font-size: 24px;
+    line-height: 1;
+    letter-spacing: 0.01em;
+    color: var(--ink);
+  }
+  .row-note {
+    margin-left: auto;
+    font-family: var(--mono);
+    font-size: 8px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--dim);
+  }
+  .row-head.is-rider .row-index,
+  .row-head.is-rider .row-kicker { color: var(--teal); }
+
+  /* ---------- Rider watch ---------- */
+
+  .watch-shell.is-rider {
+    background:
+      radial-gradient(circle at 33% 24%, #3d4642 0%, #19201e 17%, #0b100f 52%, #050706 100%);
+  }
+  .watch-screen.is-rider {
+    background:
+      radial-gradient(circle at 50% 26%, #0f1a18 0%, #070d0c 56%, #040606 100%);
+  }
+
+  .r-ride {
+    position: absolute;
+    top: 90px;
+    left: 50%;
+    transform: translateX(-50%);
+    height: 30px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0 11px;
+    border-radius: 15px;
+    background: rgba(99, 195, 178, 0.075);
+    border: 1px solid rgba(99, 195, 178, 0.26);
+    font-family: var(--mono);
+    font-size: 7px;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: #b7e6dd;
+    white-space: nowrap;
+  }
+  .r-ride .dot { width: 4px; height: 4px; flex-basis: 4px; }
+  .r-ride-time { margin-left: 2px; color: #7f8f87; font-size: 6.5px; letter-spacing: 0.04em; }
+
+  .r-speed {
+    position: absolute;
+    top: 128px;
+    left: 0;
+    right: 0;
+    text-align: center;
+  }
+  .r-speed-label {
+    font-family: var(--mono);
+    font-size: 6.5px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: #84918a;
+  }
+  .r-speed-val {
+    margin-top: 2px;
+    display: flex;
+    align-items: baseline;
+    justify-content: center;
+    gap: 5px;
+    line-height: 0.8;
+  }
+  .r-speed-val b {
+    font-family: var(--display);
+    font-weight: 600;
+    font-size: 92px;
+    letter-spacing: -0.03em;
+    color: #f5f8f3;
+    font-variant-numeric: tabular-nums;
+  }
+  .r-speed-val span {
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: 0.06em;
+    color: #a3aea7;
+  }
+
+  .r-tiles {
+    position: absolute;
+    top: 248px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 272px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .r-tile {
+    height: 64px;
+    padding: 8px 11px 7px;
+    border-radius: 14px;
+    background: linear-gradient(155deg, rgba(255, 255, 255, 0.065), rgba(255, 255, 255, 0.022));
+    border: 1px solid rgba(255, 255, 255, 0.085);
+    display: flex;
+    flex-direction: column;
+  }
+  .r-tile .w-value { font-size: 26px; }
+  .r-tile .w-state { color: var(--teal); }
+
+  .r-lean {
+    position: absolute;
+    top: 320px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 272px;
+    height: 54px;
+    padding: 8px 12px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    border-radius: 14px;
+    background: linear-gradient(155deg, rgba(255, 255, 255, 0.065), rgba(255, 255, 255, 0.022));
+    border: 1px solid rgba(255, 255, 255, 0.085);
+  }
+  .r-lean-copy { display: flex; flex-direction: column; }
+  .r-lean-copy .w-label { font-size: 6.5px; }
+  .r-lean-val {
+    margin-top: 2px;
+    font-family: var(--display);
+    font-weight: 600;
+    font-size: 20px;
+    line-height: 1;
+    color: #eff2ed;
+    font-variant-numeric: tabular-nums;
+  }
+  .r-lean-val small {
+    font-family: var(--mono);
+    font-size: 7px;
+    font-weight: 400;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: #9fb3aa;
+    margin-left: 2px;
+  }
+  .lean-meter {
+    position: relative;
+    flex: 1;
+    height: 18px;
+  }
+  .lean-meter::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 8px;
+    height: 1px;
+    background: rgba(255, 255, 255, 0.14);
+  }
+  .lean-meter::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 3px;
+    width: 1px;
+    height: 11px;
+    background: #67736c;
+  }
+  .lean-meter i {
+    position: absolute;
+    left: 31%;
+    top: 3px;
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    background: var(--teal);
+    box-shadow: 0 0 0 3px rgba(99, 195, 178, 0.12);
+  }
+
+  /* ---------- Rider phone ---------- */
+
+  .phone-ui.is-rider {
+    background:
+      radial-gradient(430px 300px at 80% -4%, rgba(99, 195, 178, 0.075), transparent 64%),
+      radial-gradient(360px 280px at 0% 44%, rgba(239, 164, 63, 0.035), transparent 70%),
+      linear-gradient(180deg, #0a0f0e 0%, #080d0c 60%, #070b0a 100%);
+  }
+  .phone-ui.is-rider .nav-item.is-active { color: var(--teal); }
+  .phone-ui.is-rider .nav-item.is-active::before {
+    background: var(--teal);
+    box-shadow: 0 0 8px rgba(99, 195, 178, 0.5);
+  }
+  .ride-tag {
+    display: inline-flex;
+    align-items: center;
+    height: 16px;
+    padding: 0 5px;
+    margin-left: 7px;
+    border-radius: 3px;
+    border: 1px solid rgba(99, 195, 178, 0.26);
+    font-family: var(--mono);
+    font-size: 5.5px;
+    letter-spacing: 0.11em;
+    text-transform: uppercase;
+    color: #9fd4c9;
+    vertical-align: 2px;
+  }
+  .live-grid.is-three { grid-template-columns: repeat(3, 1fr); }
+  .live-grid.is-three .live-cell { padding-left: 12px; }
+  .live-grid.is-three .live-cell:first-child { padding-left: 0; }
+
+  /* ---------- Rider light layout ---------- */
+
+  .r-alert {
+    position: absolute;
+    top: 84px;
+    right: 76px;
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: rgba(99, 195, 178, 0.07);
+    border: 1px solid rgba(99, 195, 178, 0.28);
+    color: var(--teal);
+    box-shadow: 0 0 20px -6px rgba(99, 195, 178, 0.35);
+  }
+  .r-alert svg { width: 18px; height: 18px; }
+
+  .phone-ui.is-rider .today-title { font-size: 29px; }
+  .phone-ui.is-rider .check-card {
+    flex: 0 0 246px;
+    height: 246px;
+    padding: 10px 0 0;
+    border-radius: 0;
+    border: 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+    background: none;
+    box-shadow: none;
+  }
+  .phone-ui.is-rider .check-copy b { font-size: 26px; }
+  .phone-ui.is-rider .check-name { font-size: 11px; }
+  .phone-ui.is-rider .check-detail { font-size: 8px; }
+  .phone-ui.is-rider .check-state { font-size: 6.5px; }
+  .phone-ui.is-rider .trip-card {
+    flex: 0 0 224px;
+    height: 224px;
+    margin-top: 12px;
+    padding: 12px 0 0;
+    border-radius: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+  }
+  .phone-ui.is-rider .trip-distance b { font-size: 44px; }
+  .phone-ui.is-rider .trip-metric b { font-size: 18px; }
+  .phone-ui.is-rider .live-strip {
+    flex: 0 0 88px;
+    height: 88px;
+    margin-top: 12px;
+  }
+  .phone-ui.is-rider .sync-row { padding-top: 4px; padding-bottom: 8px; }
+  .phone-ui.is-rider .live-cell b { font-size: 19px; }
+
+  /* ---------- Head-unit fuel + stored code ---------- */
+
+  .hu-vital.is-compact {
+    flex: 0 0 96px;
+    padding: 10px 12px 9px;
+  }
+  .hu-vital.is-compact .hu-vital-val {
+    margin-top: 3px;
+    font-size: 33px;
+  }
+  .hu-fuel-bar {
+    position: absolute;
+    left: 12px;
+    right: 12px;
+    bottom: 9px;
+    height: 3px;
+    border-radius: 2px;
+    background: #27302c;
+  }
+  .hu-fuel-bar i {
+    display: block;
+    width: 62%;
+    height: 100%;
+    border-radius: 2px;
+    background: var(--amber);
+    box-shadow: 0 0 6px rgba(239, 164, 63, 0.25);
+  }
+  .hu-dtc {
+    flex: 0 0 96px;
+    margin-top: 9px;
+    padding: 9px 11px;
+    display: flex;
+    flex-direction: column;
+    border-radius: 11px;
+    background: linear-gradient(150deg, rgba(239, 164, 63, 0.10), rgba(10, 14, 15, 0.72));
+    border: 1px solid rgba(239, 164, 63, 0.28);
+  }
+  .hu-dtc-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .hu-dtc-k {
+    font-family: var(--mono);
+    font-size: 8px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #d3a363;
+  }
+  .hu-dtc-badge {
+    font-family: var(--mono);
+    font-size: 7px;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: #e8bd83;
+    padding: 1px 4px;
+    border: 1px solid rgba(239, 164, 63, 0.32);
+    border-radius: 3px;
+  }
+  .hu-dtc-row { margin-top: 3px; display: flex; align-items: baseline; gap: 8px; }
+  .hu-dtc-row b {
+    font-family: var(--display);
+    font-weight: 600;
+    font-size: 25px;
+    line-height: 1;
+    letter-spacing: 0.02em;
+    color: #ffe0b0;
+  }
+  .hu-dtc-row span {
+    font-size: 8.5px;
+    line-height: 1.25;
+    color: #b1a28d;
+  }
+  .hu-dtc-status {
+    margin-top: auto;
+    font-family: var(--mono);
+    font-size: 7px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #9c8a72;
+  }
+
+  /* ---------- Shared core note ---------- */
+
+  .devices.is-rider { align-items: stretch; }
+  .core-note {
+    position: relative;
+    height: 100%;
+    min-height: 490px;
+    padding: 28px 30px 24px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border-radius: 20px;
+    background:
+      radial-gradient(360px 260px at 92% 0%, rgba(99, 195, 178, 0.09), transparent 70%),
+      linear-gradient(160deg, rgba(255, 255, 255, 0.045), rgba(255, 255, 255, 0.012));
+    border: 1px solid rgba(255, 255, 255, 0.10);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.035);
+  }
+  .core-note::after {
+    content: "02";
+    position: absolute;
+    right: 18px;
+    bottom: -26px;
+    font-family: var(--display);
+    font-weight: 700;
+    font-size: 190px;
+    line-height: 1;
+    letter-spacing: -0.04em;
+    color: rgba(255, 255, 255, 0.022);
+    pointer-events: none;
+  }
+  .core-kicker {
+    font-family: var(--mono);
+    font-size: 8px;
+    letter-spacing: 0.19em;
+    text-transform: uppercase;
+    color: var(--teal);
+  }
+  .core-note h3 {
+    margin: 14px 0 0;
+    max-width: 430px;
+    font-family: var(--display);
+    font-weight: 600;
+    font-size: 42px;
+    line-height: 0.98;
+    letter-spacing: 0.005em;
+    color: var(--ink);
+  }
+  .core-note h3 em {
+    font-family: var(--serif);
+    font-style: italic;
+    font-weight: 400;
+    font-size: 0.82em;
+    letter-spacing: -0.005em;
+    color: #d7c4a8;
+  }
+  .core-lede {
+    margin: 14px 0 0;
+    max-width: 410px;
+    font-size: 12.5px;
+    line-height: 1.55;
+    letter-spacing: 0.005em;
+    color: #9ba69f;
+  }
+  .core-builds { margin-top: 24px; display: grid; }
+  .core-build {
+    display: flex;
+    align-items: baseline;
+    gap: 9px;
+    padding: 11px 0;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+  }
+  .core-build b {
+    font-family: var(--mono);
+    font-size: 7.5px;
+    font-weight: 500;
+    color: var(--amber);
+  }
+  .core-build.is-rider b { color: var(--teal); }
+  .core-build span {
+    font-family: var(--mono);
+    font-size: 8.5px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #c1c9c3;
+    white-space: nowrap;
+  }
+  .core-build small {
+    margin-left: auto;
+    font-family: var(--mono);
+    font-size: 7.5px;
+    letter-spacing: 0.02em;
+    color: #7b8780;
+    text-align: right;
+  }
+  .core-quote {
+    margin-top: auto;
+    padding-top: 22px;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    font-family: var(--serif);
+    font-style: italic;
+    font-size: 20px;
+    line-height: 1.3;
+    letter-spacing: -0.005em;
+    color: #d3c0a4;
+    max-width: 380px;
+  }
+  .core-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 18px; }
+  .core-chip {
+    height: 24px;
+    display: inline-flex;
+    align-items: center;
+    padding: 0 8px;
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.11);
+    background: rgba(255, 255, 255, 0.025);
+    font-family: var(--mono);
+    font-size: 7px;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: #8f9b94;
+    white-space: nowrap;
+  }
+  .core-foot {
+    margin-top: 12px;
+    font-family: var(--mono);
+    font-size: 7px;
+    letter-spacing: 0.11em;
+    text-transform: uppercase;
+    color: #637067;
+  }
+
+  /* ---------- States + footer ---------- */
+
+  .states {
+    margin-top: 16px;
+    min-height: 46px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 0;
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+  }
+  .states-label {
+    flex: 0 0 auto;
+    margin-right: 4px;
+    font-family: var(--mono);
+    font-size: 8.5px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--dim);
+  }
+  .state {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    height: 28px;
+    padding: 0 11px;
+    border-radius: 14px;
+    border: 1px solid var(--line);
+    background: rgba(255, 255, 255, 0.022);
+    font-family: var(--mono);
+    font-size: 8px;
+    letter-spacing: 0.075em;
+    text-transform: uppercase;
+    color: var(--ink-2);
+    white-space: nowrap;
+  }
+  .state .dot { width: 6px; height: 6px; flex-basis: 6px; }
+  .state-off .dot { background: #59635d; }
+  .state-connecting .dot {
+    background: transparent;
+    border: 1px solid var(--amber);
+    box-shadow: 0 0 0 2px rgba(239, 164, 63, 0.10);
+  }
+  .state-live { border-color: rgba(99, 195, 178, 0.28); background: var(--teal-wash); color: #b6e3da; }
+  .state-live .dot { background: var(--teal); box-shadow: 0 0 8px rgba(99, 195, 178, 0.6); }
+  .state-alert {
+    border-color: rgba(226, 104, 80, 0.38);
+    background: var(--red-wash);
+    color: #f0b3a6;
+  }
+  .state-alert .dot { background: var(--red); }
+  .state-alert svg { width: 10px; height: 10px; color: var(--red); }
+  .states-note {
+    margin-left: auto;
+    font-family: var(--mono);
+    font-size: 7.5px;
+    letter-spacing: 0.04em;
+    color: #68736c;
+    text-align: right;
+  }
+
+  .page-foot {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 24px;
+    padding-top: 12px;
+    font-family: var(--mono);
+    font-size: 8px;
+    letter-spacing: 0.045em;
+    color: #6f7a73;
+  }
+  .page-foot .foot-note { color: #8b958f; }
+  .page-foot .foot-right { text-transform: uppercase; letter-spacing: 0.1em; color: #5f6a63; white-space: nowrap; }
+  .page-foot .sep { color: #4a544e; padding: 0 5px; }
+
+  @media (max-width: 1540px) {
+    :root { --hu-scale: 0.50; }
+    .devices { grid-template-columns: 478px 404px minmax(0, 1fr); gap: 22px; }
+    .watch-shell { width: 478px; height: 478px; }
+    .phone-shell { width: 404px; height: 858px; padding: 7px; }
+    .phone-screen { width: 390px; height: 844px; }
+  }
+
+  @media (max-width: 1320px) {
+    .devices { display: flex; flex-direction: column; align-items: center; gap: 34px; }
+    :root { --hu-scale: 0.62; }
+    .page-head { flex-direction: column; align-items: flex-start; gap: 18px; }
+    .legend { border-left: 0; padding-left: 0; flex-basis: auto; }
+    .moments { flex-wrap: wrap; gap: 10px; }
+    .moments ol { flex-wrap: wrap; gap: 14px; }
+    .states { flex-wrap: wrap; }
+    .states-note { margin-left: 0; flex-basis: 100%; text-align: left; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="page-head">
+    <div class="brand-block">
+      <p class="eyebrow">
+        <span class="rule" aria-hidden="true"></span>
+        Read-only OBD-II companion
+        <span class="eyebrow-rev">/ rev 03</span>
+      </p>
+      <h1>VKitchen Auto + Rider <span class="dash" aria-hidden="true">—</span> <em>surface mocks</em></h1>
+      <p class="header-line">
+        <span class="subtitle">Watch <span class="sep" aria-hidden="true">·</span> Phone <span class="sep" aria-hidden="true">·</span> Head unit <span class="sep" aria-hidden="true">·</span> Rider</span>
+        <span class="tagline">Your ride's quiet co-pilot.</span>
+      </p>
+    </div>
+
+    <aside class="legend" aria-label="Demo data legend">
+      <p class="legend-title"><span class="legend-mark" aria-hidden="true"></span> Demo data</p>
+      <ul>
+        <li><span class="swatch swatch-amber" aria-hidden="true"></span> Synthetic OBD-II telemetry</li>
+        <li><span class="swatch swatch-teal" aria-hidden="true"></span> Healthy connection state</li>
+        <li><span class="swatch swatch-demo" aria-hidden="true"></span> Static mock — no live vehicle link</li>
+      </ul>
+      <p class="legend-note">Read-only · local-first · 10 Hz sample data</p>
+    </aside>
+  </header>
+
+  <section class="moments" aria-labelledby="moments-label">
+    <span class="moments-label" id="moments-label">Three moments</span>
+    <ol>
+      <li><b>01</b><span>Pre-drive</span><small>Checks before the key turns</small></li>
+      <li><b>02</b><span>In-drive</span><small>One quiet glance at what matters</small></li>
+      <li><b>03</b><span>Post-drive</span><small>The receipt when you park</small></li>
+    </ol>
+    <span class="moments-caption">One engine, two lines — Auto (full) · Rider (light, watch-first)</span>
+  </section>
+
+  <main>
+    <section class="row-block" aria-labelledby="auto-row">
+      <div class="row-head">
+        <span class="row-index">01</span>
+        <span class="row-kicker">Four wheels</span>
+        <h2 id="auto-row">VKitchen Auto</h2>
+        <span class="row-note">Driver surfaces · watch · phone · head unit</span>
+      </div>
+      <div class="devices">
+    <!-- ============ WATCH ============ -->
+    <section class="device" aria-labelledby="watch-label">
+      <div class="device-meta">
+        <span class="meta-index">01</span>
+        <span class="meta-name" id="watch-label">Watch · status</span>
+        <span class="meta-spec">454 × 454 · Wear OS</span>
+      </div>
+
+      <div class="watch-shell">
+        <div class="watch-crown" aria-hidden="true"></div>
+        <div class="watch-screen">
+          <div class="watch-content">
+            <div class="w-top">
+              <span class="w-time">09:41</span>
+              <span class="w-live"><span class="dot dot-teal" aria-hidden="true"></span> Live</span>
+            </div>
+
+            <div class="w-health">
+              <div class="w-health-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" focusable="false">
+                  <path d="M12 2.9 19.3 6v5.3c0 4.6-3.1 8.1-7.3 9.8-4.2-1.7-7.3-5.2-7.3-9.8V6L12 2.9Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+                  <path d="m8.4 11.8 2.4 2.4 4.8-5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </div>
+              <div class="w-health-title">All systems normal</div>
+              <div class="w-health-sub">Checked 09:38 · read-only</div>
+            </div>
+
+            <div class="w-card" aria-label="Battery 13.9 volts, healthy. Coolant 91 degrees Celsius, normal.">
+              <div class="w-cell">
+                <span class="w-label">Battery</span>
+                <span class="w-value">13.9<span>V</span></span>
+                <span class="w-state">Healthy</span>
+              </div>
+              <div class="w-cell">
+                <span class="w-label">Coolant</span>
+                <span class="w-value">91<span>°C</span></span>
+                <span class="w-state is-calm">Normal</span>
+              </div>
+            </div>
+
+            <div class="w-trip">
+              <span class="w-trip-label">Last trip</span>
+              <div class="w-trip-main"><b>12.4 km</b><span>38 min · 6.2 L/100km</span></div>
+            </div>
+
+            <div class="w-alert" role="status" aria-label="Alerts: none">
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">
+                <path d="M12 2.9 19.3 6v5.3c0 4.6-3.1 8.1-7.3 9.8-4.2-1.7-7.3-5.2-7.3-9.8V6L12 2.9Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+                <path d="m8.4 11.8 2.4 2.4 4.8-5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+              <span class="w-alert-k">Alerts</span>
+              <span class="w-alert-v">None</span>
+              <svg class="chev" width="10" height="10" viewBox="0 0 16 16" fill="none" aria-hidden="true" focusable="false">
+                <path d="M6 3.5 10.5 8 6 12.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>
+
+            <div class="w-dots" aria-hidden="true"><i class="active"></i><i></i><i></i></div>
+
+            <div class="w-rotate" role="note" aria-label="Rotate bezel to switch pages: Status, Live, Trip. Status is selected.">
+              <svg viewBox="0 0 16 16" fill="none" aria-hidden="true" focusable="false">
+                <path d="M12.8 8a4.8 4.8 0 1 1-1.4-3.4M12.8 2.7v3h-3" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+              Rotate <span class="slash">·</span> <b>Status</b> <span class="slash">/</span> Live <span class="slash">/</span> Trip
+            </div>
+          </div>
+        </div>
+        <span class="bezel-index" aria-hidden="true"></span>
+      </div>
+    </section>
+
+    <!-- ============ PHONE ============ -->
+    <section class="device" aria-labelledby="phone-label">
+      <div class="device-meta">
+        <span class="meta-index">02</span>
+        <span class="meta-name" id="phone-label">Phone · today</span>
+        <span class="meta-spec">390 × 844 · Compose</span>
+      </div>
+
+      <div class="phone-shell">
+        <div class="phone-screen">
+          <div class="island" aria-hidden="true"></div>
+          <div class="phone-ui">
+            <div class="statusbar">
+              <span>09:41</span>
+              <span class="status-icons" aria-label="Signal full, Wi-Fi connected, battery 86 percent">
+                <svg width="15" height="11" viewBox="0 0 15 11" fill="none" aria-hidden="true" focusable="false">
+                  <rect x="0" y="7" width="2.4" height="4" rx="0.6" fill="currentColor"/>
+                  <rect x="4" y="5" width="2.4" height="6" rx="0.6" fill="currentColor"/>
+                  <rect x="8" y="2.6" width="2.4" height="8.4" rx="0.6" fill="currentColor"/>
+                  <rect x="12" y="0" width="2.4" height="11" rx="0.6" fill="currentColor"/>
+                </svg>
+                <svg width="14" height="11" viewBox="0 0 14 11" fill="none" aria-hidden="true" focusable="false">
+                  <path d="M1 3.6a9.6 9.6 0 0 1 12 0" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+                  <path d="M3.5 6.2a6 6 0 0 1 7 0" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+                  <circle cx="7" cy="9.2" r="1.3" fill="currentColor"/>
+                </svg>
+                <svg width="20" height="10" viewBox="0 0 20 10" fill="none" aria-hidden="true" focusable="false">
+                  <rect x="0.5" y="0.5" width="16" height="9" rx="2.5" stroke="currentColor" stroke-opacity="0.55"/>
+                  <rect x="2" y="2" width="12.4" height="6" rx="1.3" fill="currentColor"/>
+                  <path d="M18 3.4v3.2" stroke="currentColor" stroke-opacity="0.55" stroke-width="1.4" stroke-linecap="round"/>
+                </svg>
+              </span>
+            </div>
+
+            <div class="appbar">
+              <div class="brand-mark" aria-hidden="true">VK</div>
+              <div class="brand-stack">
+                <span class="brand-name">VKitchen Auto</span>
+                <span class="brand-sub">2008 Golf Mk5 · 1.6</span>
+              </div>
+              <div class="conn-pill" aria-label="Connection live over OBD-II">
+                <span class="dot dot-teal" aria-hidden="true"></span>
+                Live
+              </div>
+              <span class="ro-badge" aria-label="Read-only connection">
+                <svg viewBox="0 0 12 14" fill="none" aria-hidden="true" focusable="false">
+                  <rect x="1.2" y="5.6" width="9.6" height="7.2" rx="1.6" stroke="currentColor" stroke-width="1.2"/>
+                  <path d="M3.6 5.4V4a2.4 2.4 0 0 1 4.8 0v1.4" stroke="currentColor" stroke-width="1.2"/>
+                </svg>
+                Read-only
+              </span>
+            </div>
+
+            <div class="phone-body">
+              <div class="today-head">
+                <h2 class="today-title">Today</h2>
+                <div class="today-meta">
+                  <span class="today-date">Sat 13 Dec</span>
+                  <span class="today-car">1.6 petrol · 118,420 km</span>
+                </div>
+              </div>
+
+              <section class="check-card" aria-labelledby="check-title">
+                <div class="check-top">
+                  <span class="check-kicker" id="check-title">Pre-drive check</span>
+                  <span class="check-time">09:38 · read-only</span>
+                </div>
+                <div class="check-result">
+                  <span class="check-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" focusable="false">
+                      <path d="m5.5 12.4 4.2 4.2 8.8-9.2" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                  </span>
+                  <div class="check-copy">
+                    <b>Ready to drive</b>
+                    <span>3 checks · 1 stored code to monitor</span>
+                  </div>
+                </div>
+                <ul class="check-list">
+                  <li class="check-row">
+                    <svg viewBox="0 0 16 16" fill="none" aria-hidden="true" focusable="false">
+                      <path d="m3 8.4 3.2 3.2L13 4.8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                    <span class="check-name">Battery</span>
+                    <span class="check-detail">12.6 V resting</span>
+                    <span class="check-state">OK</span>
+                  </li>
+                  <li class="check-row">
+                    <svg viewBox="0 0 16 16" fill="none" aria-hidden="true" focusable="false">
+                      <path d="m3 8.4 3.2 3.2L13 4.8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                    <span class="check-name">Coolant</span>
+                    <span class="check-detail">91 °C max · warm</span>
+                    <span class="check-state">Normal</span>
+                  </li>
+                  <li class="check-row">
+                    <svg viewBox="0 0 16 16" fill="none" aria-hidden="true" focusable="false">
+                      <path d="m3 8.4 3.2 3.2L13 4.8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                    <span class="check-name">Codes</span>
+                    <span class="check-detail">P0420 stored · not active</span>
+                    <span class="check-state">Monitor</span>
+                  </li>
+                </ul>
+              </section>
+
+              <section class="trip-card" aria-labelledby="trip-title">
+                <div class="trip-head">
+                  <span class="trip-title" id="trip-title">Last trip</span>
+                  <span class="trip-when">Today · 08:52</span>
+                </div>
+                <div class="trip-main">
+                  <div class="trip-distance"><b>12.4</b><span>km</span></div>
+                  <div class="trip-duration"><b>38</b><span>min</span></div>
+                </div>
+                <div class="trip-route">
+                  <span class="route-dot" aria-hidden="true"></span> Home <span class="arrow" aria-hidden="true">→</span> School
+                  <span class="avg">avg 34 km/h</span>
+                </div>
+                <div class="trip-rule" aria-hidden="true"></div>
+                <div class="trip-metrics">
+                  <div class="trip-metric"><span>Economy</span><b>6.2<small>L/100km</small></b></div>
+                  <div class="trip-metric"><span>Max coolant</span><b>91<small>°C</small></b></div>
+                  <div class="trip-metric"><span>New codes</span><b>0<small>stored</small></b></div>
+                </div>
+                <div class="trip-foot">
+                  <svg viewBox="0 0 16 16" fill="none" aria-hidden="true" focusable="false">
+                    <path d="m3 8.4 3.2 3.2L13 4.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                  </svg>
+                  No new codes this trip
+                </div>
+              </section>
+
+              <div class="health-line" aria-label="Seven day health stable. Fuel 62 percent, 214 kilometers estimated range.">
+                <span class="health-k">7-day health</span>
+                <span class="health-track" aria-hidden="true">
+                  <i class="is-on"></i><i class="is-on"></i><i class="is-on"></i><i class="is-on"></i><i class="is-on"></i><i class="is-on"></i><i class="is-on"></i>
+                </span>
+                <span class="health-state">Stable · 0 alerts</span>
+                <span class="health-fuel">Fuel 62% · 214 km</span>
+              </div>
+
+              <section class="live-strip" aria-label="Live vehicle data">
+                <div class="live-head">
+                  <span class="live-title"><span class="dot dot-teal" aria-hidden="true"></span> Live now</span>
+                  <span class="live-note">Read-only · 10 Hz</span>
+                </div>
+                <div class="live-grid">
+                  <div class="live-cell"><span>RPM</span><b>3,240</b></div>
+                  <div class="live-cell"><span>Speed</span><b>62<small>mph</small></b></div>
+                  <div class="live-cell"><span>Coolant</span><b>91<small>°C</small></b></div>
+                  <div class="live-cell"><span>Voltage</span><b>13.9<small>V</small></b></div>
+                </div>
+              </section>
+
+              <div class="sync-row">
+                <span>Synced 09:41:07 · stays on device</span>
+                <span class="demo-chip">Demo data</span>
+              </div>
+            </div>
+
+            <nav class="nav" aria-label="Primary">
+              <span class="nav-item is-active" aria-current="page">
+                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">
+                  <circle cx="12" cy="12" r="8.4" stroke="currentColor" stroke-width="1.5"/>
+                  <path d="M12 7.4v5l3 1.8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                Today
+              </span>
+              <span class="nav-item">
+                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">
+                  <path d="M3.6 12h3.1l1.5-4.6 2.6 9.2 2.2-7 1.4 4.1 1.2-1.7h3.8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                Live
+              </span>
+              <span class="nav-item">
+                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">
+                  <circle cx="6.2" cy="17.8" r="2.1" stroke="currentColor" stroke-width="1.5"/>
+                  <circle cx="17.8" cy="6.2" r="2.1" stroke="currentColor" stroke-width="1.5"/>
+                  <path d="M6.2 15.7V9.4a3.2 3.2 0 0 1 3.2-3.2h4.2M17.8 8.3v6.3a3.2 3.2 0 0 1-3.2 3.2H10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-dasharray="1.5 3"/>
+                </svg>
+                Trips
+              </span>
+              <span class="nav-item">
+                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">
+                  <path d="M5 15.6 6.6 9.8A2.4 2.4 0 0 1 8.9 8h6.2a2.4 2.4 0 0 1 2.3 1.8L19 15.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                  <path d="M4.2 15.6h15.6v3.2H4.2z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+                  <circle cx="7.4" cy="18.8" r="1.2" fill="currentColor"/>
+                  <circle cx="16.6" cy="18.8" r="1.2" fill="currentColor"/>
+                </svg>
+                Car
+              </span>
+            </nav>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ HEAD UNIT ============ -->
+    <section class="device" aria-labelledby="hu-label">
+      <div class="device-meta">
+        <span class="meta-index">03</span>
+        <span class="meta-name" id="hu-label">Head unit · ambient</span>
+        <span class="meta-spec">1024 × 600 · landscape</span>
+      </div>
+
+      <div class="hu-scaler">
+        <div class="hu-unit">
+          <div class="hu-screen">
+            <!-- LEFT RAIL -->
+            <aside class="hu-rail" aria-label="System status">
+              <div class="hu-brand">
+                <div class="brand-mark" aria-hidden="true">VK</div>
+                <div>
+                  <div class="hu-brand-name">VKitchen Auto</div>
+                  <div class="hu-brand-sub">OBD-II</div>
+                </div>
+              </div>
+
+              <div class="hu-clock">09:41</div>
+              <div class="hu-date">Sat 13 Dec · Night</div>
+
+              <div class="hu-live">
+                <div class="hu-live-row">
+                  <span class="dot dot-teal" aria-hidden="true"></span> Live
+                </div>
+                <div class="hu-live-sub">OBD-II · Bluetooth</div>
+                <div class="hu-live-meta"><span>18 ms</span><span>CAN 11-bit</span></div>
+              </div>
+
+              <div class="hu-demo">
+                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">
+                  <path d="M12 3.4 21.2 20H2.8L12 3.4Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+                  <path d="M12 9v5.2" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
+                  <circle cx="12" cy="17.2" r="1" fill="currentColor"/>
+                </svg>
+                <span>Demo telemetry<small>No vehicle link</small></span>
+              </div>
+
+              <div class="hu-rail-foot">
+                <div class="k">Display mode</div>
+                <div class="v">Night · Auto</div>
+                <div class="hu-signal" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+              </div>
+            </aside>
+
+            <!-- CENTER -->
+            <section class="hu-center" aria-labelledby="hu-center-label">
+              <div class="hu-banner">
+                <span class="hu-banner-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" focusable="false">
+                    <path d="m5.5 12.4 4.2 4.2 8.8-9.2" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+                  </svg>
+                </span>
+                <div>
+                  <b id="hu-center-label">All systems normal</b>
+                  <small>No active alerts · 1 stored code</small>
+                </div>
+                <span class="hu-banner-tag">Live</span>
+              </div>
+
+              <div class="hu-gauge" role="img" aria-label="Head unit gauge. Speed 62 miles per hour. Engine speed 3,240 RPM of 7,000. Gear D.">
+                <svg viewBox="0 0 400 400" aria-hidden="true" focusable="false">
+                  <path class="gauge-track" d="M 88.28 311.72 A 158 158 0 1 1 311.72 311.72"/>
+                  <path class="gauge-redline" d="M 357.01 217.69 A 158 158 0 0 1 311.72 311.72"/>
+                  <path class="gauge-progress" d="M 88.28 311.72 A 158 158 0 0 1 172.49 44.41"/>
+                  <g class="gauge-ticks">
+                    <line x1="103.83" y1="296.17" x2="93.93" y2="306.07"/>
+                    <line x1="64.86" y1="215.23" x2="50.94" y2="216.79"/>
+                    <line x1="84.85" y1="127.64" x2="72.99" y2="120.20"/>
+                    <line x1="155.08" y1="71.63" x2="150.46" y2="58.42"/>
+                    <line x1="244.92" y1="71.63" x2="249.54" y2="58.42"/>
+                    <line x1="315.15" y1="127.64" x2="327.01" y2="120.20"/>
+                    <line x1="335.14" y1="215.23" x2="349.06" y2="216.79"/>
+                    <line x1="296.17" y1="296.17" x2="306.07" y2="306.07"/>
+                  </g>
+                  <g class="gauge-tick-labels">
+                    <text x="113.73" y="286.27">0</text>
+                    <text x="78.77" y="213.66">1</text>
+                    <text x="96.70" y="135.09">2</text>
+                    <text x="159.71" y="84.85">3</text>
+                    <text x="240.29" y="84.85">4</text>
+                    <text x="303.30" y="135.09">5</text>
+                    <text x="321.23" y="213.66">6</text>
+                    <text x="286.27" y="286.27">7</text>
+                  </g>
+                  <circle class="gauge-knob-halo" cx="172.49" cy="44.41" r="12"/>
+                  <circle class="gauge-knob" cx="172.49" cy="44.41" r="6"/>
+                </svg>
+                <div class="hu-readout">
+                  <div class="hu-speed"><b>62</b><span>mph</span></div>
+                  <div class="hu-rpm">3,240 <span>RPM</span></div>
+                  <div class="hu-gear-mini">D</div>
+                </div>
+              </div>
+
+              <div class="hu-last">
+                <div class="hu-last-main">
+                  <span class="hu-last-k">Last trip</span>
+                  <span class="hu-last-v">12.4 km · 38 min · 6.2 L/100km</span>
+                </div>
+                <span class="hu-last-clear">
+                  <svg viewBox="0 0 16 16" fill="none" aria-hidden="true" focusable="false">
+                    <path d="m3 8.4 3.2 3.2L13 4.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                  </svg>
+                  No new codes
+                </span>
+              </div>
+            </section>
+
+            <!-- RIGHT -->
+            <aside class="hu-side" aria-label="Vitals">
+              <div class="hu-side-head">
+                <span class="k">Vitals</span>
+                <span class="c">Read-only</span>
+              </div>
+
+              <div class="hu-vital">
+                <div class="hu-vital-top">
+                  <span class="hu-vital-label">Battery</span>
+                  <span class="hu-vital-flag">Healthy</span>
+                </div>
+                <div class="hu-vital-val">13.9<span>V</span></div>
+                <div class="hu-vital-sub">Charging · 12.6 V at rest</div>
+              </div>
+
+              <div class="hu-vital">
+                <div class="hu-vital-top">
+                  <span class="hu-vital-label">Coolant</span>
+                  <span class="hu-vital-flag">Normal</span>
+                </div>
+                <div class="hu-vital-val">91<span>°C</span></div>
+                <div class="hu-vital-sub">Max 91 °C this trip</div>
+              </div>
+
+              <div class="hu-vital is-compact">
+                <div class="hu-vital-top">
+                  <span class="hu-vital-label">Fuel</span>
+                  <span class="hu-vital-flag">62 %</span>
+                </div>
+                <div class="hu-vital-val">214<span>km</span></div>
+                <div class="hu-vital-sub">Estimated range</div>
+                <div class="hu-fuel-bar" aria-hidden="true"><i></i></div>
+              </div>
+
+              <div class="hu-dtc" role="group" aria-label="Stored code P0420, catalyst efficiency below threshold, not active">
+                <div class="hu-dtc-top">
+                  <span class="hu-dtc-k">Stored code</span>
+                  <span class="hu-dtc-badge">1 stored</span>
+                </div>
+                <div class="hu-dtc-row">
+                  <b>P0420</b>
+                  <span>Catalyst efficiency<br>Bank 1 · monitor</span>
+                </div>
+                <div class="hu-dtc-status">Not active · last scan 09:41</div>
+              </div>
+
+              <div class="hu-ro">
+                <svg viewBox="0 0 12 14" fill="none" aria-hidden="true" focusable="false">
+                  <rect x="1.2" y="5.6" width="9.6" height="7.2" rx="1.6" stroke="currentColor" stroke-width="1.2"/>
+                  <path d="M3.6 5.4V4a2.4 2.4 0 0 1 4.8 0v1.4" stroke="currentColor" stroke-width="1.2"/>
+                </svg>
+                Read-only · local-first
+              </div>
+            </aside>
+          </div>
+        </div>
+      </div>
+    </section>
+      </div>
+    </section>
+
+    <!-- ============ RIDER ROW ============ -->
+    <section class="row-block" aria-labelledby="rider-row">
+      <div class="row-head is-rider">
+        <span class="row-index">02</span>
+        <span class="row-kicker">Two wheels</span>
+        <h2 id="rider-row">VKitchen Rider</h2>
+        <span class="row-note">Rider surfaces · lighter · watch-first</span>
+      </div>
+
+      <div class="devices is-rider">
+        <!-- RIDER WATCH -->
+        <section class="device" aria-labelledby="rider-watch-label">
+          <div class="device-meta">
+            <span class="meta-index">01</span>
+            <span class="meta-name" id="rider-watch-label">Watch · ride</span>
+            <span class="meta-spec">454 × 454 · Wear OS</span>
+          </div>
+
+          <div class="watch-shell is-rider">
+            <div class="watch-crown" aria-hidden="true"></div>
+            <div class="watch-screen is-rider">
+              <div class="watch-content">
+                <div class="w-top">
+                  <span class="w-time">09:41</span>
+                  <span class="w-live"><span class="dot dot-teal" aria-hidden="true"></span> Live</span>
+                </div>
+
+                <div class="r-alert" role="status" aria-label="Alerts: none">
+                  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">
+                    <path d="M12 2.9 19.3 6v5.3c0 4.6-3.1 8.1-7.3 9.8-4.2-1.7-7.3-5.2-7.3-9.8V6L12 2.9Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+                    <path d="m8.4 11.8 2.4 2.4 4.8-5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+                  </svg>
+                </div>
+
+                <div class="r-ride">
+                  <span class="dot dot-teal" aria-hidden="true"></span>
+                  Ride started
+                  <span class="r-ride-time">09:12</span>
+                </div>
+
+                <div class="r-speed" role="img" aria-label="Speed 42 kilometers per hour. Engine temperature 78 degrees Celsius. Battery 12.4 volts. Lean 18 degrees left.">
+                  <div class="r-speed-label">Speed</div>
+                  <div class="r-speed-val"><b>42</b><span>km/h</span></div>
+                </div>
+
+                <div class="r-tiles">
+                  <div class="r-tile">
+                    <span class="w-label">Engine temp</span>
+                    <span class="w-value">78<span>°C</span></span>
+                    <span class="w-state">Normal</span>
+                  </div>
+                  <div class="r-tile">
+                    <span class="w-label">Battery</span>
+                    <span class="w-value">12.4<span>V</span></span>
+                    <span class="w-state">OK</span>
+                  </div>
+                </div>
+
+                <div class="r-lean">
+                  <div class="r-lean-copy">
+                    <span class="w-label">Lean</span>
+                    <span class="r-lean-val">18° <small>left</small></span>
+                  </div>
+                  <div class="lean-meter" aria-hidden="true"><i></i></div>
+                </div>
+
+                <div class="w-dots" aria-hidden="true"><i class="active"></i><i></i><i></i></div>
+
+                <div class="w-rotate" role="note" aria-label="Rotate bezel to switch pages: Status, Live, Trip. Status is selected.">
+                  <svg viewBox="0 0 16 16" fill="none" aria-hidden="true" focusable="false">
+                    <path d="M12.8 8a4.8 4.8 0 1 1-1.4-3.4M12.8 2.7v3h-3" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+                  </svg>
+                  Rotate <span class="slash">·</span> <b>Status</b> <span class="slash">/</span> Live <span class="slash">/</span> Trip
+                </div>
+              </div>
+            </div>
+            <span class="bezel-index" aria-hidden="true"></span>
+              </div>
+        </section>
+
+        <!-- RIDER PHONE -->
+        <section class="device" aria-labelledby="rider-phone-label">
+          <div class="device-meta">
+            <span class="meta-index">02</span>
+            <span class="meta-name" id="rider-phone-label">Phone · today</span>
+            <span class="meta-spec">390 × 844 · Android 8+</span>
+          </div>
+
+          <div class="phone-shell">
+            <div class="phone-screen">
+              <div class="island" aria-hidden="true"></div>
+              <div class="phone-ui is-rider">
+                <div class="statusbar">
+                  <span>09:41</span>
+                  <span class="status-icons" aria-label="Signal full, Wi-Fi connected, battery 86 percent">
+                    <svg width="15" height="11" viewBox="0 0 15 11" fill="none" aria-hidden="true" focusable="false">
+                      <rect x="0" y="7" width="2.4" height="4" rx="0.6" fill="currentColor"/>
+                      <rect x="4" y="5" width="2.4" height="6" rx="0.6" fill="currentColor"/>
+                      <rect x="8" y="2.6" width="2.4" height="8.4" rx="0.6" fill="currentColor"/>
+                      <rect x="12" y="0" width="2.4" height="11" rx="0.6" fill="currentColor"/>
+                    </svg>
+                    <svg width="14" height="11" viewBox="0 0 14 11" fill="none" aria-hidden="true" focusable="false">
+                      <path d="M1 3.6a9.6 9.6 0 0 1 12 0" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+                      <path d="M3.5 6.2a6 6 0 0 1 7 0" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+                      <circle cx="7" cy="9.2" r="1.3" fill="currentColor"/>
+                    </svg>
+                    <svg width="20" height="10" viewBox="0 0 20 10" fill="none" aria-hidden="true" focusable="false">
+                      <rect x="0.5" y="0.5" width="16" height="9" rx="2.5" stroke="currentColor" stroke-opacity="0.55"/>
+                      <rect x="2" y="2" width="12.4" height="6" rx="1.3" fill="currentColor"/>
+                      <path d="M18 3.4v3.2" stroke="currentColor" stroke-opacity="0.55" stroke-width="1.4" stroke-linecap="round"/>
+                    </svg>
+                  </span>
+                </div>
+
+                <div class="appbar">
+                  <div class="brand-mark" aria-hidden="true">VK</div>
+                  <div class="brand-stack">
+                    <span class="brand-name">VKitchen Rider</span>
+                    <span class="brand-sub">2021 CB 350 · 24,800 km</span>
+                  </div>
+                  <div class="conn-pill" aria-label="Connection live over OBD-II">
+                    <span class="dot dot-teal" aria-hidden="true"></span>
+                    Live
+                  </div>
+                  <span class="ro-badge" aria-label="Read-only connection">
+                    <svg viewBox="0 0 12 14" fill="none" aria-hidden="true" focusable="false">
+                      <rect x="1.2" y="5.6" width="9.6" height="7.2" rx="1.6" stroke="currentColor" stroke-width="1.2"/>
+                      <path d="M3.6 5.4V4a2.4 2.4 0 0 1 4.8 0v1.4" stroke="currentColor" stroke-width="1.2"/>
+                    </svg>
+                    Read-only
+                  </span>
+                </div>
+
+                <div class="phone-body">
+                  <div class="today-head">
+                    <h2 class="today-title">Today<span class="ride-tag">Rider</span></h2>
+                    <div class="today-meta">
+                      <span class="today-date">Sat 13 Dec</span>
+                      <span class="today-car">2-wheeler · light build</span>
+                    </div>
+                  </div>
+
+                  <section class="check-card" aria-labelledby="rider-check-title">
+                    <div class="check-top">
+                      <span class="check-kicker" id="rider-check-title">Pre-ride check</span>
+                      <span class="check-time">09:38 · read-only</span>
+                    </div>
+                    <div class="check-result">
+                      <span class="check-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" focusable="false">
+                          <path d="m5.5 12.4 4.2 4.2 8.8-9.2" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                      </span>
+                      <div class="check-copy">
+                        <b>Ready to ride</b>
+                        <span>3 checks passed · watch-first</span>
+                      </div>
+                    </div>
+                    <ul class="check-list">
+                      <li class="check-row">
+                        <svg viewBox="0 0 16 16" fill="none" aria-hidden="true" focusable="false">
+                          <path d="m3 8.4 3.2 3.2L13 4.8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                        <span class="check-name">Battery</span>
+                        <span class="check-detail">12.4 V resting</span>
+                        <span class="check-state">OK</span>
+                      </li>
+                      <li class="check-row">
+                        <svg viewBox="0 0 16 16" fill="none" aria-hidden="true" focusable="false">
+                          <path d="m3 8.4 3.2 3.2L13 4.8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                        <span class="check-name">Sensor link</span>
+                        <span class="check-detail">OBD-II · 18 ms</span>
+                        <span class="check-state">Linked</span>
+                      </li>
+                      <li class="check-row">
+                        <svg viewBox="0 0 16 16" fill="none" aria-hidden="true" focusable="false">
+                          <path d="m3 8.4 3.2 3.2L13 4.8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                        <span class="check-name">Engine temp</span>
+                        <span class="check-detail">78 °C · cool</span>
+                        <span class="check-state">Normal</span>
+                      </li>
+                    </ul>
+                  </section>
+
+                  <section class="trip-card" aria-labelledby="rider-trip-title">
+                    <div class="trip-head">
+                      <span class="trip-title" id="rider-trip-title">Last ride</span>
+                      <span class="trip-when">Today · 08:52</span>
+                    </div>
+                    <div class="trip-main">
+                      <div class="trip-distance"><b>8.6</b><span>km</span></div>
+                      <div class="trip-duration"><b>21</b><span>min</span></div>
+                    </div>
+                    <div class="trip-route">
+                      <span class="route-dot" aria-hidden="true"></span> Home <span class="arrow" aria-hidden="true">→</span> Ridge loop
+                      <span class="avg">avg 25 km/h</span>
+                    </div>
+                    <div class="trip-rule" aria-hidden="true"></div>
+                    <div class="trip-metrics">
+                      <div class="trip-metric"><span>Max speed</span><b>54<small>km/h</small></b></div>
+                      <div class="trip-metric"><span>Max lean</span><b>24<small>°</small></b></div>
+                      <div class="trip-metric"><span>Battery</span><b>12.4<small>V</small></b></div>
+                    </div>
+                    <div class="trip-foot">
+                      <svg viewBox="0 0 16 16" fill="none" aria-hidden="true" focusable="false">
+                        <path d="m3 8.4 3.2 3.2L13 4.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                      </svg>
+                      No new codes this ride
+                    </div>
+                  </section>
+
+                  <section class="live-strip" aria-label="Live rider data">
+                    <div class="live-head">
+                      <span class="live-title"><span class="dot dot-teal" aria-hidden="true"></span> Live now</span>
+                      <span class="live-note">Read-only · 10 Hz</span>
+                    </div>
+                    <div class="live-grid is-three">
+                      <div class="live-cell"><span>Speed</span><b>42<small>km/h</small></b></div>
+                      <div class="live-cell"><span>Engine temp</span><b>78<small>°C</small></b></div>
+                      <div class="live-cell"><span>Lean</span><b>18<small>° left</small></b></div>
+                    </div>
+                  </section>
+
+                  <div class="sync-row">
+                    <span>Synced 09:41:07 · stays on device</span>
+                    <span class="demo-chip">Demo data</span>
+                  </div>
+                </div>
+
+                <nav class="nav" aria-label="Primary">
+                  <span class="nav-item is-active" aria-current="page">
+                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">
+                      <circle cx="12" cy="12" r="8.4" stroke="currentColor" stroke-width="1.5"/>
+                      <path d="M12 7.4v5l3 1.8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                    Today
+                  </span>
+                  <span class="nav-item">
+                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">
+                      <path d="M4.2 17.6a8.2 8.2 0 1 1 15.6 0" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+                      <path d="M12 13.2 15 9" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+                      <circle cx="12" cy="13.8" r="1.6" fill="currentColor"/>
+                    </svg>
+                    Ride
+                  </span>
+                  <span class="nav-item">
+                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">
+                      <circle cx="6.2" cy="17.8" r="2.1" stroke="currentColor" stroke-width="1.5"/>
+                      <circle cx="17.8" cy="6.2" r="2.1" stroke="currentColor" stroke-width="1.5"/>
+                      <path d="M6.2 15.7V9.4a3.2 3.2 0 0 1 3.2-3.2h4.2M17.8 8.3v6.3a3.2 3.2 0 0 1-3.2 3.2H10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-dasharray="1.5 3"/>
+                    </svg>
+                    Rides
+                  </span>
+                  <span class="nav-item">
+                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">
+                      <circle cx="5.4" cy="16.6" r="2.7" stroke="currentColor" stroke-width="1.5"/>
+                      <circle cx="18.6" cy="16.6" r="2.7" stroke="currentColor" stroke-width="1.5"/>
+                      <path d="M5.4 16.6 9 8.4h3.1l2.6 8.2M13 8.4h3l2.6 8.2M9.4 16.6h6.2M14.6 8.4l1-3.1h2.1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                    Bike
+                  </span>
+                </nav>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- SHARED CORE NOTE -->
+        <aside class="core-note" aria-labelledby="core-title">
+          <span class="core-kicker">Shared engine · Android core</span>
+          <h3 id="core-title">One engine.<br><em>Two lines.</em></h3>
+          <p class="core-lede">Auto is the full driver experience. Rider is the light, watch-first build for two wheels. The Android core is shared; the surfaces are deliberately not.</p>
+
+          <div class="core-builds">
+            <div class="core-build">
+              <b>01</b>
+              <span>Auto (full)</span>
+              <small>Watch · Phone · Head unit</small>
+            </div>
+            <div class="core-build is-rider">
+              <b>02</b>
+              <span>Rider (light)</span>
+              <small>Watch-first · Phone</small>
+            </div>
+          </div>
+
+          <p class="core-quote">Read-only by design.<br>Local by default.</p>
+
+          <div class="core-chips">
+            <span class="core-chip">Read-only</span>
+            <span class="core-chip">Local trips</span>
+            <span class="core-chip">Android 8+</span>
+            <span class="core-chip">No cloud</span>
+          </div>
+          <div class="core-foot">Shared core · rev 03 · one codebase</div>
+        </aside>
+      </div>
+    </section>
+  </main>
+
+  <section class="states" aria-labelledby="states-label">
+    <span class="states-label" id="states-label">States</span>
+    <span class="state state-off"><span class="dot" aria-hidden="true"></span> Disconnected</span>
+    <span class="state state-connecting"><span class="dot" aria-hidden="true"></span> Connecting</span>
+    <span class="state state-live"><span class="dot" aria-hidden="true"></span> Live</span>
+    <span class="state state-alert">
+      <span class="dot" aria-hidden="true"></span> Alert
+      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">
+        <path d="M12 3.4 21.2 20H2.8L12 3.4Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+        <path d="M12 9v5.2" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+      </svg>
+    </span>
+    <span class="states-note">Text and icons carry every state; color is reinforcement only.</span>
+  </section>
+
+  <footer class="page-foot">
+    <span class="foot-note">Static design mock; production UI is Jetpack Compose / Wear Compose and may differ.</span>
+    <span class="foot-right">No external assets<span class="sep">/</span>Night palette<span class="sep">/</span>Rev 03</span>
+  </footer>
+</div>
+</body>
+</html>

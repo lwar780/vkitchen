@@ -1,0 +1,23 @@
+# Local scan samples / captures (may contain PII: VIN etc.) - never commit
+raw/
+
+# Gradle / Android build output
+.gradle/
+build/
+.kotlin/
+captures/
+
+# Local configuration
+local.properties
+secrets.properties
+
+# IDE
+.idea/
+*.iml
+
+# Signing material
+*.jks
+*.keystore
+
+# OS
+.DS_Store
