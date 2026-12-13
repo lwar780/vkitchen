@@ -176,7 +176,16 @@ Useful per-module checks while working (same tasks, narrower scope):
 ./gradlew --no-daemon :app-phone:assembleDriverDebug :app-phone:assembleRiderDebug
 ```
 
-The first CI run failed on the original Compose/Wear pins; the current pins are corrected but not yet shown green. Do not treat CI status as hardware validation.
+The current `main` run is green: 96 unit tests, lint clean, and five debug APKs. CI validates compilation and pure-logic tests only; hardware behavior remains unvalidated.
+
+### Known limitations (v0.1)
+
+- **Watch hardware provisioning:** the watch can reconnect to a saved target and runs a full rotary demo, but first-run BLE scanning/provisioning on the watch is phase 1.1. Use the phone or head unit to provision a target.
+- **Adapter discovery:** phone/head-unit connect accepts a manual BLE MAC or TCP host; an in-app scanner is phase 1.1.
+- **Hardware:** ELM327 BLE/TCP/SPP and ESP32 VK1 transports are implemented but bench-unvalidated. Direct CAN and ESP32 firmware are not in v0.1.
+- **Sensor-kit DTCs:** the ESP32 sensor path does not read trouble codes; DTC read is ELM327-only.
+- **License:** intentionally TBD in v0.1. No AGPL code from `headunit-revived`/`open-headunit-pad5` was copied.
+- **Watch ambient mode:** not implemented in v0.1; screen-off behavior is phase 1.1.
 
 ---
 

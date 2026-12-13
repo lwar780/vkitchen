@@ -48,6 +48,7 @@ import androidx.wear.compose.material3.TimeText
 import dev.headunits.obd.core.model.ConnectionState
 import dev.headunits.obd.core.model.Metric
 import dev.headunits.obd.core.model.ProductLine
+import dev.headunits.obd.core.model.Severity
 import dev.headunits.obd.core.model.TripReceipt
 import dev.headunits.obd.ui.state.VehicleAction
 import dev.headunits.obd.ui.state.VehicleUiState
@@ -97,7 +98,13 @@ private fun WearApp(state: VehicleUiState, onAction: (VehicleAction) -> Unit) {
     val scope = rememberCoroutineScope()
     val view = LocalView.current
     val rotaryGate = remember { longArrayOf(0L) }
+    val criticalAlertId = state.alerts.firstOrNull { it.severity == Severity.Critical }?.id
 
+    LaunchedEffect(criticalAlertId) {
+        if (criticalAlertId != null) {
+            view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+        }
+    }
     LaunchedEffect(Unit) {
         if (state.demoMode && state.connection.state == ConnectionState.Disconnected) {
             onAction(VehicleAction.StartDemo)
@@ -166,6 +173,17 @@ private fun WearStatusPage(state: VehicleUiState, onAction: (VehicleAction) -> U
                 textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth(),
             )
+        }
+        state.alerts.firstOrNull()?.let { alert ->
+            item {
+                Text(
+                    "${alert.title}: ${alert.detail}",
+                    color = if (alert.severity == Severity.Critical) VKitchenColors.Service else VKitchenColors.Watch,
+                    fontSize = 9.sp,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
         }
         item {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {

@@ -86,7 +86,7 @@ Uninstall:
 adb uninstall dev.headunits.obd.driver
 ```
 
-The watch and phone intentionally share the application ID per line; a debug build has **no application-ID suffix** (ARCHITECTURE §14). Do not install driver and rider builds expecting them to merge; they are separate packages. The current watch UI is a scaffold placeholder, so the first install verifies packaging/permissions, not the final screens.
+The watch and phone intentionally share the application ID per line; a debug build has **no application-ID suffix** (ARCHITECTURE §14). Do not install driver and rider builds expecting them to merge; they are separate packages. The watch UI is implemented with Wear Compose (Status/Live/Trip) and the rotary pager. The first install verifies packaging, permissions, demo data, and rotary behavior.
 
 ---
 
@@ -97,11 +97,11 @@ Run these with the phone's Bluetooth off or the phone left behind.
 - [ ] App launches from the watch launcher without the phone.
 - [ ] **Demo** starts and shows a Status page with link/verdict/last trip.
 - [ ] BLE permission prompt appears in context; denying it shows an actionable state, not a crash.
-- [ ] Watch connects directly to the last adapter/kit (or clearly reports `Degraded`/`Failed`).
+- [ ] Watch reconnects to the last saved target (v0.1; first-run scanning/provisioning is phase 1.1, otherwise use Demo).
 - [ ] Status → Live → Trip pages are reachable by bezel **and** by swipe/tap.
 - [ ] Rotary detents fire at page boundaries; page indicator updates; no wrap at the ends.
 - [ ] A simulated critical alert is visible on every page and is never bezel-only.
-- [ ] Ambient mode dims, pauses polling/animation, and resumes on the same page.
+- [ ] Ambient mode is phase 1.1; screen-off behavior is not claimed in v0.1.
 - [ ] Screen-off reconnect: after a link drop, the status recovers without a restart.
 - [ ] Battery observation recorded for a 1-hour connected session (target ≤ 8% `[PROVISIONAL]`, PRD W-05).
 
