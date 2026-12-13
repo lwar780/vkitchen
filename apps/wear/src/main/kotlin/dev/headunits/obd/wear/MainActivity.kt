@@ -94,6 +94,7 @@ private fun WearApp(state: VehicleUiState, onAction: (VehicleAction) -> Unit) {
     val pagerState = rememberPagerState(pageCount = { 3 })
     val scope = rememberCoroutineScope()
     val view = LocalView.current
+    val rotaryGate = remember { longArrayOf(0L) }
 
     LaunchedEffect(Unit) {
         if (state.demoMode && state.connection.state == ConnectionState.Disconnected) {
@@ -109,7 +110,9 @@ private fun WearApp(state: VehicleUiState, onAction: (VehicleAction) -> Unit) {
             .fillMaxSize()
             .background(Color.Black)
             .onRotaryScrollEvent { event ->
-                if (kotlin.math.abs(event.verticalScrollPixels) > 2f) {
+                val now = System.currentTimeMillis()
+                if (kotlin.math.abs(event.verticalScrollPixels) > 2f && now - rotaryGate[0] > 320L) {
+                    rotaryGate[0] = now
                     val direction = if (event.verticalScrollPixels > 0) 1 else -1
                     val target = (pagerState.currentPage + direction).coerceIn(0, 2)
                     scope.launch { pagerState.animateScrollToPage(target) }

@@ -39,7 +39,7 @@ class AppVehicleConnection(
 ) : VehicleConnection {
     private val appContext = context.applicationContext
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-    private var delegate: VehicleConnection = DemoVehicleConnection(config)
+    private var delegate: VehicleConnection? = null
     private var jobs: List<Job> = emptyList()
 
     private val _status = MutableStateFlow(ConnectionStatus())
@@ -63,10 +63,6 @@ class AppVehicleConnection(
     override val history: StateFlow<List<TripReceipt>> = _history.asStateFlow()
     override val dtcs: StateFlow<List<DiagnosticTroubleCode>> = _dtcs.asStateFlow()
 
-    init {
-        bind()
-    }
-
     override suspend fun connect(target: ConnectionTarget): Result<Unit> {
         (delegate as? DemoVehicleConnection)?.stop()
         delegate = when (target) {
@@ -87,7 +83,8 @@ class AppVehicleConnection(
             }
         }
         bind()
-        val result = delegate.connect(target)
+        val active = delegate ?: return Result.failure(IllegalStateException("No connection"))
+        val result = active.connect(target)
         result.onFailure { e ->
             _status.value = ConnectionStatus(ConnectionState.Error, target.toString(), e.message)
         }
@@ -95,26 +92,29 @@ class AppVehicleConnection(
     }
 
     override suspend fun disconnect() {
-        delegate.disconnect()
+        delegate?.disconnect()
         _status.value = ConnectionStatus(ConnectionState.Disconnected)
     }
 
-    override suspend fun runPreDriveCheck(): Result<PreDriveCheck> = delegate.runPreDriveCheck()
+    override suspend fun runPreDriveCheck(): Result<PreDriveCheck> =
+        delegate?.runPreDriveCheck() ?: Result.failure(IllegalStateException("Not connected"))
 
-    override suspend fun refreshDtcs(): Result<List<DiagnosticTroubleCode>> = delegate.refreshDtcs()
+    override suspend fun refreshDtcs(): Result<List<DiagnosticTroubleCode>> =
+        delegate?.refreshDtcs() ?: Result.success(emptyList())
 
     private fun bind() {
+        val active = delegate ?: return
         jobs.forEach { it.cancel() }
         jobs = listOf(
-            scope.launch { delegate.status.collect { _status.value = it } },
-            scope.launch { delegate.snapshot.collect { _snapshot.value = it } },
-            scope.launch { delegate.capabilities.collect { _capabilities.value = it } },
-            scope.launch { delegate.alerts.collect { _alerts.value = it } },
-            scope.launch { delegate.health.collect { _health.value = it } },
-            scope.launch { delegate.preDrive.collect { _preDrive.value = it } },
-            scope.launch { delegate.lastTrip.collect { _lastTrip.value = it } },
-            scope.launch { delegate.history.collect { _history.value = it } },
-            scope.launch { delegate.dtcs.collect { _dtcs.value = it } },
+            scope.launch { active.status.collect { _status.value = it } },
+            scope.launch { active.snapshot.collect { _snapshot.value = it } },
+            scope.launch { active.capabilities.collect { _capabilities.value = it } },
+            scope.launch { active.alerts.collect { _alerts.value = it } },
+            scope.launch { active.health.collect { _health.value = it } },
+            scope.launch { active.preDrive.collect { _preDrive.value = it } },
+            scope.launch { active.lastTrip.collect { _lastTrip.value = it } },
+            scope.launch { active.history.collect { _history.value = it } },
+            scope.launch { active.dtcs.collect { _dtcs.value = it } },
         )
     }
 }

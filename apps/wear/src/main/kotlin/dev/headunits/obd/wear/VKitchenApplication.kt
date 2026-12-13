@@ -24,7 +24,7 @@ class VKitchenApplication : Application() {
 class AppGraph(context: Context) {
     val config: ProductLineConfig =
         if (BuildConfig.FLAVOR == "rider") ProductLines.Rider else ProductLines.Auto
-    val settings: SettingsRepository = DataStoreSettingsRepository(context)
+    val settings: SettingsRepository = DataStoreSettingsRepository(context, config.line, config.kind)
     val tripStore: TripStore = JsonTripStore(context)
     val connection: VehicleConnection = ConnectionFactory.create(context, config, tripStore)
 }

@@ -21,7 +21,11 @@ import kotlinx.serialization.json.Json
 private val Context.settingsDataStore by preferencesDataStore(name = "vkitchen_settings")
 
 /** DataStore-backed settings. Defaults are demo-first so a fresh install is explorable. */
-class DataStoreSettingsRepository(private val context: Context) : SettingsRepository {
+class DataStoreSettingsRepository(
+    private val context: Context,
+    private val defaultLine: ProductLine = ProductLine.Auto,
+    private val defaultKind: VehicleKind = VehicleKind.FourWheeler,
+) : SettingsRepository {
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
 
     private val profileKey = stringPreferencesKey("profile_json")
@@ -31,7 +35,7 @@ class DataStoreSettingsRepository(private val context: Context) : SettingsReposi
     override val profile: Flow<VehicleProfile> = context.settingsDataStore.data.map { prefs ->
         prefs[profileKey]?.let { raw ->
             runCatching { json.decodeFromString<ProfileDto>(raw).toModel() }.getOrNull()
-        } ?: VehicleProfile()
+        } ?: VehicleProfile(line = defaultLine, kind = defaultKind)
     }
 
     override val lastTarget: Flow<ConnectionTarget?> = context.settingsDataStore.data.map { prefs ->

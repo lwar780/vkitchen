@@ -14,6 +14,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.yield
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
@@ -38,6 +39,7 @@ class BleElmTransport(
             uart.notifications.collect { chunk -> sb.append(String(chunk)) }
         }
         try {
+            yield()
             uart.write((command + "\r").toByteArray()).getOrThrow()
             withTimeout(timeout.inWholeMilliseconds.coerceAtLeast(1_000)) {
                 while (!sb.contains('>')) delay(10)

@@ -51,6 +51,7 @@ class BleUart(
                 } else if (newState == BluetoothProfile.STATE_DISCONNECTED) {
                     pending?.complete(Result.failure(IllegalStateException("GATT disconnected")))
                     pending = null
+                    if (gatt === g) gatt = null
                 }
             }
 

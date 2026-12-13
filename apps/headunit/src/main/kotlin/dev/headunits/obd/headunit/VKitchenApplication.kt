@@ -23,7 +23,7 @@ class VKitchenApplication : Application() {
 
 class AppGraph(context: Context) {
     val config: ProductLineConfig = ProductLines.Auto
-    val settings: SettingsRepository = DataStoreSettingsRepository(context)
+    val settings: SettingsRepository = DataStoreSettingsRepository(context, config.line, config.kind)
     val tripStore: TripStore = JsonTripStore(context)
     val connection: VehicleConnection = ConnectionFactory.create(context, config, tripStore)
 }
