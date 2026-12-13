@@ -65,7 +65,7 @@ Gradle's flavor dimension is **`vehicle`**, with flavors `driver` and `rider` (a
 
 ---
 
-## 3. Module graph (actual scaffold)
+## 3. Module graph (actual implementation)
 
 ```text
                          ┌─────────────────────────────────────────┐

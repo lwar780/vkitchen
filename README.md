@@ -4,11 +4,13 @@
 
 [![CI](https://github.com/lwar780/vkitchen/actions/workflows/ci.yml/badge.svg)](https://github.com/lwar780/vkitchen/actions/workflows/ci.yml)
 
-> The CI workflow exists (`.github/workflows/ci.yml`). The initial run failed because the originally pinned Compose BOM/Wear Compose required a newer compileSdk/AGP than the project uses; the pins were corrected to Compose BOM 2026.06.01 and Wear Compose 1.6.2. **No successful build or test run is recorded in this workspace.**
+![VKitchen Auto and Rider surface mocks](docs/design/mock.webp)
+
+> Current `main`: green Actions run with 96 unit tests, lint clean, and five debug APKs. Hardware/bench validation is still pending.
 
 | | |
 |---|---|
-| **Status** | Pre-alpha scaffold. Gradle modules, the frozen core API and the CI workflow exist; screens are placeholders. Docs are the product baseline. |
+| **Status** | Pre-alpha vertical slice. Shared engine, ELM327/ESP32 transports, adaptive Compose UI, phone/head-unit/watch shells, demo mode, and green CI are implemented. Hardware bench validation is pending. |
 | **Technical subtitle** | OBD-II companion (VKitchen Auto); sensor-first companion (VKitchen Rider). |
 | **Repo** | `lwar780/vkitchen` (module root `kitchen/`) |
 | **Platform** | Android: Kotlin/JVM core, Compose phone/head unit, Wear Compose watch |

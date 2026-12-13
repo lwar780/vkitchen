@@ -12,7 +12,7 @@ The development environment cannot build or run the product locally:
 
 - `ANDROID_HOME` points at a directory that does not exist; the real SDK is at `/opt/homebrew/share/android-commandlinetools` (`docs/recon/toolchain.md` §1, B1).
 - `adb` is not on PATH, no device is attached, and no emulator/system image/AVD is installed (`docs/recon/toolchain.md` §1, B2, B5).
-- The project now has its own Gradle wrapper (8.14.4), but the first CI run failed because the originally pinned Compose BOM/Wear Compose needed a newer compileSdk/AGP; the pins were corrected to Compose BOM 2026.06.01 / Wear Compose 1.6.2 and are not yet shown green.
+- The project now has its own Gradle wrapper (8.14.4), but the first CI run failed because the originally pinned Compose BOM/Wear Compose needed a newer compileSdk/AGP; the pins were corrected to Compose BOM 2026.06.01 / Wear Compose 1.6.2 and pass green on `main`.
 - The recon records the sibling's process rule "never build locally" as the one transferable idea (`docs/recon/reuse.md` H19).
 - Hardware (ELM327, ESP32, sensor kit, car, bike) is not available to CI, and must not be required to validate UI/logic.
 
