@@ -78,7 +78,7 @@ class Elm327TelemetrySource(
     suspend fun readDtcs(): Result<List<DiagnosticTroubleCode>> =
         client.readDtcs().map { codes -> codes.map(DtcCatalog::describe) }
 
-    fun close() {
+    suspend fun close() {
         job?.cancel()
         scope.cancel()
         runCatching { transport.close() }

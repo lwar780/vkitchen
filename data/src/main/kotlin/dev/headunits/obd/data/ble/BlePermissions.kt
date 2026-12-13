@@ -4,7 +4,6 @@ import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
-import androidx.core.content.ContextCompat
 
 /** Runtime BLE permission matrix. API 31+ uses the nearby-devices permissions. */
 object BlePermissions {
@@ -15,6 +14,6 @@ object BlePermissions {
     }
 
     fun hasPermissions(context: Context): Boolean = requiredForSdk().all {
-        ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED
+        context.checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED
     }
 }
