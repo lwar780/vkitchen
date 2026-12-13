@@ -4,15 +4,17 @@
 
 [![CI](https://github.com/lwar780/vkitchen/actions/workflows/ci.yml/badge.svg)](https://github.com/lwar780/vkitchen/actions/workflows/ci.yml)
 
-> Badge placeholder: `.github/workflows/ci.yml` is planned but not present in this docs-only milestone. No workflow has run and no build or test has passed for this repository.
+> The CI workflow exists (`.github/workflows/ci.yml`). The initial run failed because the originally pinned Compose BOM/Wear Compose required a newer compileSdk/AGP than the project uses; the pins were corrected to Compose BOM 2026.06.01 and Wear Compose 1.6.2. **No successful build or test run is recorded in this workspace.**
 
 | | |
 |---|---|
-| **Status** | Pre-alpha. Documentation only — no app code, Gradle build, firmware, harness, or test run exists yet. |
+| **Status** | Pre-alpha scaffold. Gradle modules, the frozen core API and the CI workflow exist; screens are placeholders. Docs are the product baseline. |
+| **Technical subtitle** | OBD-II companion (VKitchen Auto); sensor-first companion (VKitchen Rider). |
 | **Repo** | `lwar780/vkitchen` (module root `kitchen/`) |
-| **Platform** | Android (Kotlin, Jetpack Compose, Wear Compose) |
+| **Platform** | Android: Kotlin/JVM core, Compose phone/head unit, Wear Compose watch |
 | **Lines** | **VKitchen Auto** — four-wheeler, OBD-II companion. **VKitchen Rider** — two-wheeler, sensor-first, deliberately lighter. |
-| **Engine** | **VKitchen Core** — shared telemetry, trips, health, alerts, storage, demo. |
+| **Engine** | **VKitchen Core** — shared telemetry, capabilities, trips, health, alerts, demo. |
+| **Contract** | [`docs/architecture/CORE_API.md`](docs/architecture/CORE_API.md), frozen for v0.1 |
 
 Recon basis: [`docs/recon/idea.md`](docs/recon/idea.md), [`docs/recon/reuse.md`](docs/recon/reuse.md), [`docs/recon/toolchain.md`](docs/recon/toolchain.md). The original idea note is `kitchen/raw/esp32-1.md` (local-only; see [Repository layout](#repository-layout)).
 
@@ -22,9 +24,9 @@ Recon basis: [`docs/recon/idea.md`](docs/recon/idea.md), [`docs/recon/reuse.md`]
 
 VKitchen is a **local-first, read-only car and bike health companion** for vehicles that predate the connected-car era. It turns an ELM327 adapter, or a small ESP32 sensor kit, into three everyday moments:
 
-1. **Pre-drive check (10 seconds).** Battery voltage, coolant state, stored/pending DTCs and readiness, one verdict: *all clear* or *one thing to watch*.
+1. **Pre-drive check (10 seconds).** Battery voltage, coolant state, stored/pending DTCs and readiness — one verdict: *all clear* or *one thing to watch*.
 2. **In-drive guardian.** Silent unless something is actionable — coolant high, voltage low, a new DTC, RPM at the redline. A watch haptic in the moment; an ambient banner on the head unit, never a wall of gauges.
-3. **Post-drive receipt.** Distance, time, average/max speed, idle time, fuel used and economy when the ECU supports it, max coolant, start/end voltage, new DTCs — plus a weekly health timeline (battery trend, warm-up time, coolant peaks, DTC history) kept on the device.
+3. **Post-drive receipt.** Distance, time, average/max speed, idle time, fuel used and economy when the ECU supports it, max coolant, start/end voltage, new DTCs — plus a weekly health view (battery trend, warm-up, coolant peaks, DTC history) kept on the device.
 
 **Silence is a feature.** The product is judged by what it does *not* say: no notification when nothing is wrong, no subscription, no account, no cloud, no actuation.
 
@@ -34,12 +36,12 @@ The same engine powers a deliberately lighter two-wheeler line. A 2016 Jupiter h
 
 | Principle | What it means in the build |
 |---|---|
-| Silence is a feature | Alerts require N consecutive samples, hysteresis and a cooldown; no "connected" toast, no constant gauge chatter. |
+| Silence is a feature | Alerts require confirmation, hysteresis and a cooldown; no "connected" toast, no constant gauge chatter. |
 | Read-only trust badge | No clears, no coding, no actuation in v1. The app states *Read-only* wherever a connection is shown. |
 | Watch first, phone for depth, head unit for ambient | Each surface has one job; no surface duplicates another's full UI. |
-| Local-first, no subscription | Trips and health live in app storage. No accounts, no telemetry upload. |
-| Graceful degradation | Unsupported PIDs and missing sensors hide cleanly; "not supported" is a normal state, not an error. |
-| Demo before hardware | A simulated source ships in the engine, so every screen is usable without a car, adapter or bike. |
+| Local-first, no subscription | Trips and history live in app storage. No accounts, no telemetry upload. |
+| Graceful degradation | Unsupported metrics are hidden (`MetricCapabilities`), never shown as zero. |
+| Demo before hardware | `SimulatedTelemetrySource` / `DemoVehicleConnection` ship in the core, so every screen works without a car, adapter or bike. |
 
 ---
 
@@ -50,62 +52,66 @@ The same engine powers a deliberately lighter two-wheeler line. A 2016 Jupiter h
 | Source | ELM327 over BLE or Wi-Fi/TCP; SPP phone fallback; ESP32 BLE-UART bridge; optional direct CAN later | ESP32 sensor kit over BLE UART (VK1); ELM327 only if the bike has OBD |
 | Metrics | Speed, RPM, coolant, intake, throttle, battery, fuel rate/level, load, MAF, trims, DTCs | Speed, RPM (if available), engine temp, battery, lean angle, odometer |
 | Surfaces | Phone, watch, head unit | Phone, watch (primary) |
-| Check | **Pre-drive check** | **Pre-ride check** (battery, sensor link, engine temp, lean calibration) |
-| Guardian | Coolant, voltage, DTC, redline | Engine temp, voltage, lean, link loss |
-| Receipt | **Post-drive receipt** + health timeline | **Post-ride receipt** + lean/odometer summary |
-| Resource policy | Full feature set, 5 Hz-class polling | Lower poll rate, smaller dependency surface, APK size and battery are quality gates |
+| Check | **Pre-drive check** | **Pre-ride check** (battery, sensor link, engine temp, calibration) |
+| Guardian | Coolant, voltage, DTC, redline | Engine temp, voltage, link loss; lean is post-ride only |
+| Receipt | **Post-drive receipt** + history | **Post-ride receipt** + lean/odometer summary |
+| Resource policy | Full feature set, full poll profile | Lower poll rate (≤ 2 Hz), smaller dependency surface; APK size and battery are gates |
 
-Mapping to Gradle: the `productLine` flavor dimension has `driver` (→ VKitchen Auto) and `rider` (→ VKitchen Rider). Application IDs are fixed and have no debug suffix:
+Gradle flavor dimension: **`vehicle`**, flavors `driver` (→ VKitchen Auto) and `rider` (→ VKitchen Rider). Application IDs are fixed and have no debug suffix:
 
-| Module | Flavors | Application ID |
-|---|---|---|
-| `:app-phone` | `driver`, `rider` | `dev.headunits.obd.driver`, `dev.headunits.obd.rider` |
-| `:app-wear` | `driver`, `rider` | `dev.headunits.obd.driver`, `dev.headunits.obd.rider` (same identity as the phone app) |
-| `:app-headunit` | `driver` only | `dev.headunits.obd.driver.headunit` |
-
-Both lines share `:core`; there is **no fork and no duplicated telemetry/health/trip implementation**. See [ADR-0003](docs/adr/0003-shared-core-surface-ui.md).
+| Module | Flavors | Application ID | minSdk |
+|---|---|---|---|
+| `:app-phone` | `driver`, `rider` | `dev.headunits.obd.driver`, `dev.headunits.obd.rider` | 26 |
+| `:app-wear` | `driver`, `rider` | `dev.headunits.obd.driver`, `dev.headunits.obd.rider` (same identity as the phone app) | 30 |
+| `:app-headunit` | `driver` only | `dev.headunits.obd.driver.headunit` | 26 |
 
 ### Surface map
 
 | Surface | Auto | Rider | Never does |
 |---|---|---|---|
-| Watch | Status page: connection, health verdict, last trip, one active alert; haptic for actionable alerts; rotary-first pages (Status/Live/Trip) with touch fallback | Primary surface: speed, temp, battery, lean, one alert; haptic-first, rotary-first | Text entry, long lists, setup |
-| Phone | Depth: pre-drive check, live vitals, DTC catalog, trip receipt, 30-trip timeline, profile/settings, demo | Setup, calibration, receipt detail, maps later; lighter home | Become the driving UI |
-| Head unit | Ambient live dashboard (night palette), status banner, no text entry while moving | — (no head-unit build) | Touch-heavy flows, settings, video |
+| Watch | Status page: connection, health, last trip, one alert; haptic; rotary-first pages (Status/Live/Trip) with touch fallback | Primary surface: speed, temp, battery, lean, one alert; haptic-first, rotary-first | Text entry, long lists, setup |
+| Phone | Depth: pre-drive, live vitals, DTC detail, receipt, history, profile/settings, demo | Setup, calibration, receipt detail, lighter home | Become the driving UI |
+| Head unit | Ambient dashboard (night palette), status banner, no text entry while moving | — (no head-unit build) | Touch-heavy flows, settings, video |
 
 ---
 
 ## Module map
 
 ```text
-                    ┌──────────────────────────────────────────┐
-                    │                :core                     │
-                    │  VKitchen Core engine (Android library)  │
-                    │  contracts · sources · ELM327 session    │
-                    │  PID decode · VK1 parser · scheduling    │
-                    │  health · trips · alerts · storage       │
-                    │  demo simulator · product-line config    │
-                    └───────────────┬──────────────────────────┘
-                                    │  (no UI dependency)
-          ┌─────────────────────────┼──────────────────────────┐
-          │                         │                          │
-   ┌──────▼───────┐          ┌──────▼───────┐          ┌───────▼────────┐
-   │ :app-phone   │          │ :app-wear    │          │ :app-headunit  │
-   │ rider/driver │          │ rider/driver │          │ driver only    │
-   │ Compose      │          │ Wear Compose │          │ Compose        │
-   └──────────────┘          └──────────────┘          └────────────────┘
+                         ┌─────────────────────────────────────────┐
+                         │  :core  (Kotlin/JVM, java-library)      │
+                         │  contracts · ELM327 · PID decoders ·    │
+                         │  VK1 parser · simulator/demo ·          │
+                         │  VehicleConnection · storage interfaces │
+                         └───────────────┬───────────────┬─────────┘
+                                         │               │
+                  ┌──────────────────────▼───┐      ┌────▼──────────────────┐
+                  │ :data (Android library)  │      │ :ui (Android Compose) │
+                  │ settings/trips, I/O      │      │ VehicleUiState,       │
+                  │                          │      │ VehicleAction, shared │
+                  └──────────────┬───────────┘      └────┬──────────────────┘
+                                 │                       │
+          ┌──────────────────────┴───────────┬───────────┴──────────┐
+          │                                  │                      │
+ ┌────────▼────────┐              ┌──────────▼────────┐   ┌─────────▼─────────┐
+ │ :app-phone      │              │ :app-wear         │   │ :app-headunit     │
+ │ driver + rider  │              │ driver + rider    │   │ driver only       │
+ │ Compose         │              │ Wear Compose      │   │ Compose, ambient  │
+ └─────────────────┘              └───────────────────┘   └───────────────────┘
 ```
 
-| Module | Type | Status | Responsibility |
-|---|---|---|---|
-| `:core` | Android library, Kotlin, no UI | Planned | Domain contracts, `VehicleConnection`, telemetry sources, `ElmTransport`, ELM327 init/poll, PID decoding, VK1 parser, capabilities, alerts, health, trips, timeline, storage, demo. |
-| `:app-phone` | Application | Planned | Phone UI for both lines; foreground service owning the connection. |
-| `:app-wear` | Application | Planned | Watch UI; standalone BLE client in v1 (see [install-watch](docs/runbooks/install-watch.md)). |
-| `:app-headunit` | Application | Planned | Auto-only ambient dashboard for Android head units; no rider flavor. |
+| Module | Type | Responsibility |
+|---|---|---|
+| `:core` (`core/`) | Kotlin/JVM library | Frozen `CORE_API`: product config, metrics, `VehicleSnapshot`, `TelemetrySource`, `ElmTransport`/`Elm327Client`, PID decoders, VK1 parser, simulator, `VehicleConnection`, `SettingsRepository`/`TripStore` interfaces. No Android imports. |
+| `:data` (`data/`) | Android library | DataStore Preferences settings, JSONL trip receipts, platform I/O adapters (implementations pending; Room is phase 2). |
+| `:ui` (`ui/`) | Android Compose library | `VehicleUiState`, `VehicleAction`, shared surface primitives; depends only on `:core`. |
+| `:app-phone` (`apps/phone`) | Application | Phone UI for both lines; `driver`/`rider` flavors. |
+| `:app-wear` (`apps/wear`) | Application | Watch UI; standalone BLE client in v1; `driver`/`rider` flavors. |
+| `:app-headunit` (`apps/headunit`) | Application | Auto-only ambient dashboard; `driver` flavor only. |
 
-Planned toolchain pins (from `docs/recon/toolchain.md` §4): Gradle 8.14.4, JDK 17, AGP 8.13.2, Kotlin 2.4.20, Compose BOM 2026.12.00, Wear Compose 1.7.2, compile/target SDK 36. **minSdk is 26**, not 25: the oldest supported target is the Honor Pad 5 at Android 8.0 / API 26. Pins are **not yet verified together** (`docs/recon/toolchain.md` §7).
+Toolchain (actual `gradle/libs.versions.toml`): Gradle 8.14.4, JDK 17, AGP 8.13.2, Kotlin 2.4.20, Compose BOM 2026.06.01 (Material3 1.4.0, Compose UI 1.11.4), Wear Compose 1.6.2, compile/target 36, build-tools 36.0.0. The BOM/Wear pins were corrected after the initial CI failure; they are not yet recorded as a passing run.
 
-Device targets: Honor Pad 5 (API 26, 1920×1200), API 36 companion phone, Samsung Galaxy Watch 4 (Wear OS, API 30+), and an aftermarket Android head unit assumed API 26+ with no Play-services guarantee. VKitchen Rider is lighter in UX, metrics, polling and battery cost; it is **not** an Android Go or low-RAM build, and no low-RAM feature flags are planned.
+Device targets: Honor Pad 5 (API 26, 1920×1200), API 36 companion phone, Samsung Galaxy Watch 4 (Wear OS, API 30+; Classic bezel preferred), and an aftermarket Android head unit assumed API 26+ with no Play-services guarantee. At target 36, TCP uses `INTERNET`; `ACCESS_LOCAL_NETWORK` is a target-37 concern. VKitchen Rider is lighter in UX, metrics, polling and battery cost; it is **not** an Android Go or low-RAM build, and no low-RAM feature flags are planned.
 
 ---
 
@@ -113,12 +119,18 @@ Device targets: Honor Pad 5 (API 26, 1920×1200), API 36 companion phone, Samsun
 
 ```text
  ELM327 adapter ──BLE/TCP/SPP──┐
- ESP32 bridge   ──BLE UART─────┼──> TelemetrySource ──> VehicleSnapshot ──┐
- ESP32 sensor kit ─VK1─────────┤                                         ├─> alerts / health / trips
- Demo simulator ───────────────┘                                         └─> VehicleConnection → UI
+ ESP32 bridge/kit ──BLE UART───┼──> TelemetrySource ──> VehicleSnapshot ──┐
+ Demo ─────────────────────────┘                                         ├─> rules / health / trips
+                                                                         └─> VehicleConnection → VehicleUiState
 ```
 
-The UI never touches a transport. Every surface observes the same `VehicleConnection` state, filtered by product-line configuration and metric capabilities. Full diagrams and contracts: [ARCHITECTURE.md](docs/architecture/ARCHITECTURE.md).
+VK1 sensor lines (comma/equals, versioned, checksummed):
+
+```text
+VK1,ver=1,seq=1234,t=1700000000000,spd=42,rpm=3200,tmp=78,bat=12.4,lean=18,odo=12345.6*09
+```
+
+The UI never touches a transport. Every surface observes the same `VehicleConnection` state, filtered by product-line configuration and metric capabilities. Full diagrams and contracts: [ARCHITECTURE.md](docs/architecture/ARCHITECTURE.md) and [CORE_API.md](docs/architecture/CORE_API.md).
 
 ---
 
@@ -129,38 +141,42 @@ The UI never touches a transport. Every surface observes the same `VehicleConnec
 | [docs/product/PRD.md](docs/product/PRD.md) | Problem, personas, jobs, MVP scope, per-surface acceptance criteria, metrics, open questions |
 | [docs/product/BACKLOG.md](docs/product/BACKLOG.md) | MoSCoW backlog, MVP vs phase 2 (direct CAN, DTC clear, firmware, export, HUD, voice) |
 | [docs/architecture/ARCHITECTURE.md](docs/architecture/ARCHITECTURE.md) | Module graph, data flow, transports, ELM327 lifecycle, BLE, threads, demo, watch, head unit, CI |
+| [docs/architecture/CORE_API.md](docs/architecture/CORE_API.md) | Frozen v0.1 contracts shared by `:core`, `:data`, `:ui` and apps |
 | [ADR-0001](docs/adr/0001-android-first-compose.md) | Android-first Kotlin/Compose, not KMP, for v1 |
-| [ADR-0002](docs/adr/0002-transport-abstraction.md) | Transport abstraction: ELM327 BLE/TCP/SPP + mock now, direct CAN later |
+| [ADR-0002](docs/adr/0002-transport-abstraction.md) | Transport abstraction: ELM327 BLE/TCP/SPP + demo now, direct CAN later |
 | [ADR-0003](docs/adr/0003-shared-core-surface-ui.md) | Shared engine + product-line configuration, per-surface UI; no fork |
 | [ADR-0004](docs/adr/0004-simulation-first-github-actions.md) | Simulation-first development, GitHub-hosted CI only |
 | [ADR-0005](docs/adr/0005-rotary-first-watch.md) | Rotary-first watch navigation with touch fallback |
+| [ADR-0006](docs/adr/0006-vk1-wire-format.md) | VK1 comma/equals, versioned, checksummed wire format |
 | [docs/sdlc/PLAN.md](docs/sdlc/PLAN.md) | Phases, gates, definition of done, branch/PR/release conventions |
 | [docs/sdlc/TEST_PLAN.md](docs/sdlc/TEST_PLAN.md) | Unit vectors, parser edges, scheduler/alert/trip tests, device matrix, CI commands, bench tests |
 | [docs/sdlc/RISKS.md](docs/sdlc/RISKS.md) | Risk register with likelihood, impact, mitigation and triggers |
-| [docs/runbooks/esp32-bridge.md](docs/runbooks/esp32-bridge.md) | BLE UART bridge for Auto: UUIDs, wiring/power cautions, bench validation |
-| [docs/runbooks/esp32-sensor-kit.md](docs/runbooks/esp32-sensor-kit.md) | Rider sensor kit: sensors, VK1 fields, wiring/power, calibration, bench validation |
+| [docs/runbooks/esp32-bridge.md](docs/runbooks/esp32-bridge.md) | BLE UART bridge for Auto: UUIDs, wiring/power, bench validation |
+| [docs/runbooks/esp32-sensor-kit.md](docs/runbooks/esp32-sensor-kit.md) | Rider sensor kit: sensors, VK1, wiring/power, calibration, bench |
 | [docs/runbooks/install-watch.md](docs/runbooks/install-watch.md) | Wear OS wireless debugging, install a CI APK, standalone/demo checks |
 
 Design mock: `docs/design/mock.html` (reference only; not a spec). Recon notes live under `docs/recon/`.
 
 ---
 
-## Planned CI
+## CI
 
-CI is planned on GitHub-hosted `ubuntu-latest` runners with JDK 17 and the preinstalled Android SDK. Developers are not expected to build locally ([ADR-0004](docs/adr/0004-simulation-first-github-actions.md)). These are the exact planned commands; **none has been executed**:
+The workflow is `.github/workflows/ci.yml`. It runs on GitHub-hosted `ubuntu-latest` with JDK 17 and Android SDK 36, and executes exactly:
 
 ```sh
-./gradlew --no-daemon :core:testDebugUnitTest
-./gradlew --no-daemon :core:lintDebug
-./gradlew --no-daemon \
-  :app-phone:assembleDriverDebug :app-phone:assembleRiderDebug \
-  :app-wear:assembleDriverDebug :app-wear:assembleRiderDebug \
-  :app-headunit:assembleDriverDebug
-./gradlew --no-daemon \
-  :app-phone:lintDriverDebug :app-wear:lintDriverDebug :app-headunit:lintDriverDebug
+./gradlew --no-daemon test lint assembleDebug
 ```
 
-Expected debug APK paths are listed in [PLAN.md](docs/sdlc/PLAN.md#artifacts). Workflow file: `.github/workflows/ci.yml` (not yet created).
+It uploads `apps/*/build/outputs/apk/**/*.apk` as the `debug-apks` artifact (retention 14 days). There are no emulator, instrumentation or device tests in CI; those are bench/manual ([ADR-0004](docs/adr/0004-simulation-first-github-actions.md), [TEST_PLAN](docs/sdlc/TEST_PLAN.md)).
+
+Useful per-module checks while working (same tasks, narrower scope):
+
+```sh
+./gradlew --no-daemon :core:test
+./gradlew --no-daemon :app-phone:assembleDriverDebug :app-phone:assembleRiderDebug
+```
+
+The first CI run failed on the original Compose/Wear pins; the current pins are corrected but not yet shown green. Do not treat CI status as hardware validation.
 
 ---
 
@@ -181,19 +197,29 @@ Expected debug APK paths are listed in [PLAN.md](docs/sdlc/PLAN.md#artifacts). W
 
 ```text
 kitchen/
-├── README.md                 # this file
+├── README.md
+├── settings.gradle.kts / build.gradle.kts / gradle.properties / gradlew
+├── gradle/                    # wrapper + libs.versions.toml
+├── core/                      # :core, Kotlin/JVM contracts + protocol
+├── data/                      # :data, Android storage/I/O library
+├── ui/                        # :ui, Compose state + shared UI
+├── apps/
+│   ├── phone/                 # :app-phone (driver, rider)
+│   ├── wear/                  # :app-wear (driver, rider; minSdk 30)
+│   └── headunit/              # :app-headunit (driver only)
+├── .github/workflows/ci.yml   # CI: test lint assembleDebug
 ├── docs/
-│   ├── recon/                # idea, reuse, toolchain (source of record)
-│   ├── product/              # PRD, backlog
-│   ├── architecture/         # architecture
-│   ├── adr/                  # decision records
-│   ├── sdlc/                 # plan, test plan, risks
-│   ├── runbooks/             # bridge, sensor kit, watch install
-│   └── design/mock.html      # surface mock (reference only, not published spec)
-└── raw/                      # LOCAL ONLY — not published
+│   ├── recon/                 # idea, reuse, toolchain (source of record)
+│   ├── product/               # PRD, backlog
+│   ├── architecture/          # architecture + frozen CORE_API
+│   ├── adr/                   # decision records
+│   ├── sdlc/                  # plan, test plan, risks
+│   ├── runbooks/              # bridge, sensor kit, watch install
+│   └── design/mock.html       # surface mock (reference only)
+└── raw/                       # LOCAL ONLY — not published
 ```
 
-**`raw/` is local-only.** It contains the unlicensed, unstructured source note (`raw/esp32-1.md`) and must not be published or redistributed (see `docs/recon/reuse.md` §3.1: the adjacent `raw/` tree has no license). Published docs cite it by line but do not copy it.
+**`raw/` is local-only.** It contains the unlicensed, unstructured source note (`raw/esp32-1.md`) and must not be published or redistributed (`docs/recon/reuse.md` §3.1: the adjacent `raw/` tree has no license). Published docs cite it by line but do not copy it.
 
 ---
 
@@ -201,9 +227,9 @@ kitchen/
 
 This pre-alpha repository intentionally has **no `LICENSE` file yet**; the distribution license is an open product decision.
 
-- **No AGPL code is copied.** `headunit-revived` and `open-headunit-pad5` are AGPL-3.0 (`docs/recon/reuse.md` §3.1). Their OBD behavior is treated as a **clean-room reference**: public standards (SAE J1979, ISO 15765-4, ELM327 datasheet) and observed behavior only, with a written record of who read what (`docs/recon/reuse.md` §3.2).
-- **Concept-only assets** from those repositories (alert dedup shape, overlay field policy, demo harness idea) are reimplemented, not transcribed.
-- **MIT assets** (`TrailCurrentGodwit`) may be reused only with their notice and independent validation; its README warns the code is AI-written and not for vehicle use (`docs/recon/reuse.md` §6.4).
+- **No AGPL code is copied.** `headunit-revived` and `open-headunit-pad5` are AGPL-3.0 (`docs/recon/reuse.md` §3.1). Their OBD behavior is a **clean-room reference**: public standards (SAE J1979, ISO 15765-4, ELM327 datasheet) and observed behavior only, with a written record of who read what (`docs/recon/reuse.md` §3.2).
+- **Concept-only assets** (alert dedup shape, overlay field policy, demo harness idea) are reimplemented, not transcribed.
+- **MIT assets** (`TrailCurrentGodwit`) may be reused only with notice and independent validation; its README warns the code is AI-written and not for vehicle use (`docs/recon/reuse.md` §6.4).
 - No third-party DTC description database is bundled in v1; the catalog is a small curated, openly licensed table.
 - This is not legal advice. A commercial launch needs license review.
 
@@ -213,11 +239,11 @@ This pre-alpha repository intentionally has **no `LICENSE` file yet**; the distr
 
 | Phase | Outcome |
 |---|---|
-| 0 | Docs, contracts, demo data, CI skeleton (this milestone: docs only) |
-| 1 | `:core` engine + demo source, unit-tested on the JVM |
-| 2 | VKitchen Auto phone MVP against the demo and a bench ELM327 |
+| 0 | Docs, frozen contracts, module scaffold, CI workflow (current) |
+| 1 | `:core` engine + demo, unit-tested on the JVM, green CI |
+| 2 | VKitchen Auto phone MVP against demo, then a bench ELM327 |
 | 3 | Watch status page and Auto head-unit ambient dashboard |
-| 4 | VKitchen Rider: sensor-kit source, phone/watch, calibration |
-| 5 | Phase-2 hardware/features: ESP32 firmware, direct CAN, DTC clear, logs/export, HUD, voice |
+| 4 | VKitchen Rider: sensor kit, phone/watch, calibration, resource gates |
+| 5 | Phase-2 hardware/features: ESP32 firmware, direct CAN, DTC clear, export, HUD, voice |
 
 Details and gates: [docs/sdlc/PLAN.md](docs/sdlc/PLAN.md). Risks: [docs/sdlc/RISKS.md](docs/sdlc/RISKS.md).

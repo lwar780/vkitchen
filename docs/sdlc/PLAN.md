@@ -22,38 +22,41 @@
 
 Dates are deliberately omitted. A phase ends when its gate evidence exists, not when a calendar says so.
 
-### Phase 0 — Documentation and contracts (current)
+### Phase 0 — Documentation, contracts and module scaffold (current)
 
 **Deliverables**
 
-- README, PRD, BACKLOG, ARCHITECTURE, ADR-0001..0004, PLAN, TEST_PLAN, RISKS.
+- README, PRD, BACKLOG, ARCHITECTURE, ADR-0001..0006, PLAN, TEST_PLAN, RISKS.
 - Runbooks: ESP32 bridge, ESP32 sensor kit, watch install.
+- Frozen v0.1 contract: `docs/architecture/CORE_API.md` (`VehicleSnapshot`, `ConnectionStatus`, `ElmTransport`/`Elm327Client`, `TelemetrySource`, `VehicleConnection`, `VehicleUiState`, domain records).
+- Module scaffold: `:core` (Kotlin/JVM), `:data` (Android library), `:ui` (Compose library), `:app-phone`/`:app-wear`/`:app-headunit` (applications, `vehicle` flavors), version catalog, wrapper.
+- CI workflow `.github/workflows/ci.yml` with the exact command in §5.
 - Surface mock (reference only): `docs/design/mock.html`.
-- Contract freeze: `VehicleSnapshot`, `ConnectionStatus`, `ElmTransport`, `ObdConnection`, `TelemetrySource`, `VehicleConnection`, `ObdUiState`, domain records.
 - Device targets: Honor Pad 5 (API 26), API 36 phone, Galaxy Watch 4 (API 30+), aftermarket head unit (API 26+).
 - Clean-room note and no-license statement.
 
-**Gate G0 — Docs baseline**
+**Gate G0 — Docs and scaffold baseline**
 
-- [ ] All listed docs exist and agree on names, module IDs, app IDs, commands and device targets.
-- [ ] Every ADR is linked from README and ARCHITECTURE.
-- [ ] No source, Gradle, mock or `raw/` file modified.
-- [ ] No claim that a build/test has passed.
+- [ ] All listed docs exist and agree with `CORE_API.md` on names, modules, app IDs, commands, VK1 format and device targets.
+- [ ] Every ADR (0001–0006) is linked from README and ARCHITECTURE.
+- [ ] No source, Gradle, CI, mock or `raw/` file was modified by the docs work.
+- [ ] No claim that a build/test has passed; the first CI failure and current pin correction are recorded honestly.
 - [ ] Risk register has an owner and mitigation for every high risk.
 
-### Phase 1 — Engine skeleton and demo (`:core`)
+### Phase 1 — Engine implementations and demo (`:core`, `:data`, `:ui`)
 
 **Deliverables**
 
-- Gradle wrapper (8.14.4), settings, `:core` module, version catalog, repo hygiene files (as code PRs, not this docs milestone).
-- Contracts and product-line config; `SimulatedTelemetrySource`; ELM327 codec/decoder/session with fake transport; VK1 parser; rule engine; trip recorder; timeline; storage interfaces; DTC catalog seed; diagnostics counters.
+- `:core`: product-line config; `SimulatedTelemetrySource`/`DemoVehicleConnection`; ELM327 protocol/client/decoders with a fake `ElmTransport`; VK1 parser/codec; rule/health/trip logic; diagnostics counters.
+- `:data`: DataStore Preferences `SettingsRepository`, JSONL `TripStore` implementation (Room deferred to phase 2).
+- `:ui`: `VehicleUiState`/`VehicleAction` wiring and shared surface primitives.
 - Unit tests for the vectors in TEST_PLAN §2–§6.
-- `.github/workflows/ci.yml` with the exact commands in §7.
+- CI green on the existing workflow.
 
 **Gate G1 — Engine correctness**
 
-- [ ] `./gradlew --no-daemon :core:testDebugUnitTest` green in CI.
-- [ ] `./gradlew --no-daemon :core:lintDebug` green.
+- [ ] `./gradlew --no-daemon test lint assembleDebug` green in CI (the exact workflow command).
+- [ ] `./gradlew --no-daemon :core:test` green locally/CI.
 - [ ] Parser/scheduler/alert/trip coverage per TEST_PLAN; no flaky tests (3 consecutive runs).
 - [ ] Contract tests prove one engine, both line configs, capability hiding and staleness.
 - [ ] No write/clear command in the allow-list test.
@@ -70,7 +73,7 @@ Dates are deliberately omitted. A phase ends when its gate evidence exists, not 
 
 - [ ] All PRD phone acceptance criteria that do not require hardware pass in demo.
 - [ ] `:app-phone:assembleDriverDebug` and `:app-phone:assembleRiderDebug` green; APKs uploaded.
-- [ ] `:app-phone:lintDriverDebug` green.
+- [ ] `:app-phone:lint` green.
 - [ ] Manual usability script M9: pre-drive verdict + receipt in ≤ 2 minutes, no hardware.
 - [ ] No unsupported metric ever renders a number; read-only badge present.
 
@@ -102,8 +105,8 @@ Dates are deliberately omitted. A phase ends when its gate evidence exists, not 
 **Gate G4 — Rider readiness**
 
 - [ ] Sensor-kit bench validation and calibration pass (runbook).
-- [ ] Rider APK ≤ 8 MB debug and cold start ≤ 1.5 s on the target phone `[PROVISIONAL]`.
-- [ ] 1-hour ride simulation and bench ride: no link loss > 5 s unhandled; receipt quality flag correct.
+- [ ] Rider size measured on a minified (R8 + resource shrinking) build; ≤ 8 MB target `[PROVISIONAL]`; cold start ≤ 1.5 s on the target phone. If the gate fails, extract `:feature-obd-depth` rather than fork.
+- [ ] 1-hour ride simulation and bench ride: no link loss > 5 s unhandled; missing values are null/unsupported in the receipt, not fabricated.
 - [ ] No fuel/trim/coolant/DTC catalog in Rider UI; no head-unit artifact.
 - [ ] Auto and Rider share one `:core`; diff shows no duplicated engine classes.
 
@@ -151,7 +154,7 @@ A work item is Done only when all apply:
 | Pattern | Use |
 |---|---|
 | `main` | Protected; always releasable; no direct pushes except an emergency docs typo with a follow-up PR |
-| `feat/<area>-<slug>` | New capability (`feat/core-elma327-session`) |
+| `feat/<area>-<slug>` | New capability (`feat/core-elm327-session`) |
 | `fix/<area>-<slug>` | Bug fix |
 | `docs/<slug>` | Documentation-only |
 | `test/<slug>` | Test-only |
@@ -194,36 +197,36 @@ Merge: squash into `main`, title = Conventional Commit, delete branch. No merge 
 
 ## 5. CI policy
 
-- Workflow: `.github/workflows/ci.yml` (planned, not yet present).
-- Runner: GitHub-hosted `ubuntu-latest`, JDK 17, Android SDK preinstalled.
-- Required jobs: core test, core lint, assemble 5 variants, app lint.
-- Exact commands (must match the workflow and module names):
+- Workflow: `.github/workflows/ci.yml` (present; first run failed on the original BOM/Wear pins, now corrected).
+- Runner: GitHub-hosted `ubuntu-latest`, JDK 17, Android SDK 36 (platform + build-tools 36.0.0).
+- One job runs tests, lint and debug assembly for every module/variant.
+- Exact command (must match the workflow):
 
 ```sh
-./gradlew --no-daemon :core:testDebugUnitTest
-./gradlew --no-daemon :core:lintDebug
-./gradlew --no-daemon \
-  :app-phone:assembleDriverDebug :app-phone:assembleRiderDebug \
-  :app-wear:assembleDriverDebug :app-wear:assembleRiderDebug \
-  :app-headunit:assembleDriverDebug
-./gradlew --no-daemon \
-  :app-phone:lintDriverDebug :app-wear:lintDriverDebug :app-headunit:lintDriverDebug
+./gradlew --no-daemon test lint assembleDebug
+```
+
+- Focused commands for a module (same tasks, narrower scope; not a substitute for CI):
+
+```sh
+./gradlew --no-daemon :core:test
+./gradlew --no-daemon :app-phone:assembleDriverDebug :app-phone:assembleRiderDebug
 ```
 
 - No emulator, instrumentation, screenshot or device tests in PR CI.
-- Artifacts: five debug APKs; retention 14 days; no signing secrets.
-- Cache: Gradle wrapper/dependencies; fail the build on dependency verification errors.
+- Artifact: one `debug-apks` upload from `apps/*/build/outputs/apk/**/*.apk`; retention 14 days; no signing secrets.
+- Cache: Gradle wrapper/dependencies via `gradle/actions/setup-gradle`; fail on dependency verification errors.
 - A red CI is never bypassed; a flaky test is fixed or quarantined with a linked issue and an expiry.
 
 ### 5.1 Artifacts
 
-| Variant | Path |
-|---|---|
-| Auto phone | `app-phone/build/outputs/apk/driver/debug/app-phone-driver-debug.apk` |
-| Rider phone | `app-phone/build/outputs/apk/rider/debug/app-phone-rider-debug.apk` |
-| Auto watch | `app-wear/build/outputs/apk/driver/debug/app-wear-driver-debug.apk` |
-| Rider watch | `app-wear/build/outputs/apk/rider/debug/app-wear-rider-debug.apk` |
-| Auto head unit | `app-headunit/build/outputs/apk/driver/debug/app-headunit-driver-debug.apk` |
+| Variant | Gradle task | Path (CI glob) |
+|---|---|---|
+| Auto phone | `:app-phone:assembleDriverDebug` | `apps/phone/build/outputs/apk/driver/debug/*.apk` |
+| Rider phone | `:app-phone:assembleRiderDebug` | `apps/phone/build/outputs/apk/rider/debug/*.apk` |
+| Auto watch | `:app-wear:assembleDriverDebug` | `apps/wear/build/outputs/apk/driver/debug/*.apk` |
+| Rider watch | `:app-wear:assembleRiderDebug` | `apps/wear/build/outputs/apk/rider/debug/*.apk` |
+| Auto head unit | `:app-headunit:assembleDriverDebug` | `apps/headunit/build/outputs/apk/driver/debug/*.apk` |
 
 ---
 

@@ -20,14 +20,15 @@ A hardcoded BLE-only design would strand SPP and TCP adapters and make the phase
 
 ## Decision
 
-1. **Two-layer abstraction.**
-   - `ElmTransport` moves raw bytes for one link: BLE, TCP, SPP, ESP32 UART, or mock.
-   - `TelemetrySource` publishes `VehicleSnapshot`s and DTCs for one data path: `Elm327TelemetrySource`, `Esp32SensorTelemetrySource`, `SimulatedTelemetrySource`.
-2. **Ship ELM327 over BLE and TCP in v1**, with SPP as a phone fallback (`[PROVISIONAL]` until bench-tested). Mock is always available.
-3. **Ship an ESP32 BLE-UART bridge** that speaks the versioned **VK1** line protocol. UUIDs are provisional Nordic-UART-style values, deliberately not the HUR Android-Auto relay UUIDs (`docs/recon/reuse.md` §6.2, §10).
+1. **Two-layer abstraction (frozen in CORE_API).**
+   - `ElmTransport` exchanges one command/response for a link: BLE, TCP, SPP, or a fake. It owns link framing and returns text.
+   - `TelemetrySource` publishes `VehicleSnapshot`s and capabilities for one data path: the ELM327 source (`Elm327Client`), the ESP32 sensor source (VK1), and `SimulatedTelemetrySource`.
+2. **Ship ELM327 over BLE and TCP in v1**, with SPP as a phone fallback (`[PROVISIONAL]` until bench-tested). Demo is always available.
+3. **Ship an ESP32 BLE-UART bridge** that speaks the versioned **VK1** line protocol: comma/equals fields, checksum, one line per snapshot ([ADR-0006](0006-vk1-wire-format.md)). UUIDs are provisional Nordic-UART-style values, deliberately not the HUR Android-Auto relay UUIDs (`docs/recon/reuse.md` §6.2, §10).
 4. **Keep direct CAN behind the same `TelemetrySource` contract.** Phase 2 adds an ESP32 TWAI listen-only source; no app module changes.
-5. **Read-only allow-list.** `Elm327Session` may send AT init commands and Mode 01/03/07/0A queries only. No `04`, no actuation, no writes.
-6. **No silent fallback** between transports; the profile selects the adapter, and failures surface as typed `ObdError`s.
+5. **Read-only allow-list.** `Elm327Client` may send AT init commands and Mode 01/03/07/0A queries only. No `04`, no actuation, no writes.
+6. **No silent fallback** between transports; `ConnectionTarget` selects the adapter and failures surface as `Result.failure`/`ConnectionState.Error` with a message.
+7. **Library posture.** BLE uses `no.nordicsemi.android:ble-ktx:2.11.0` (BSD-3) for GATT and platform `BluetoothLeScanner` for discovery. OBD parsing stays thin and clean-room: `obd-java-api` 1.0 (Apache-2.0, archived/2017, blocking-stream shaped) is reference-only; AndroidOBD 1.9.0 is rejected (minSdk 28, license ambiguity). DTC data may later use OBDex's compact CC0 subset; v0.1 uses a curated catalog.
 
 ## Alternatives considered
 
@@ -50,7 +51,6 @@ A hardcoded BLE-only design would strand SPP and TCP adapters and make the phase
 
 **Negative / risks**
 
-- The abstraction adds indirection and a second contract to maintain.
 - Adapter variance (UUIDs, echo, timing, clone firmware) remains the hard part; a clean interface does not fix it.
 - SPP needs Classic Bluetooth permissions/pairing and may fail on some phones; marked provisional.
 - VK1 UUIDs and wiring are provisional and could collide with existing devices.

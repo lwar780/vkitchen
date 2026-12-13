@@ -1,11 +1,12 @@
 # VKitchen — Architecture
 
-**Status:** pre-alpha design baseline. No Gradle build, APK, firmware or test has been produced.
+**Status:** pre-alpha scaffold. Module skeletons, Gradle files, the CI workflow and the frozen core API exist; implementations and UI screens are placeholders. **No verified build or test result is recorded in this workspace.**
 **Scope:** VKitchen Core engine, VKitchen Auto (four-wheeler), VKitchen Rider (two-wheeler).
+**Authoritative contract:** [`docs/architecture/CORE_API.md`](CORE_API.md) (frozen for v0.1). If this document and CORE_API disagree, CORE_API wins.
 **Sources:** `docs/recon/idea.md`, `docs/recon/reuse.md`, `docs/recon/toolchain.md`, `kitchen/raw/esp32-1.md` (local-only).
-**Decisions:** [ADR-0001](../adr/0001-android-first-compose.md), [ADR-0002](../adr/0002-transport-abstraction.md), [ADR-0003](../adr/0003-shared-core-surface-ui.md), [ADR-0004](../adr/0004-simulation-first-github-actions.md), [ADR-0005](../adr/0005-rotary-first-watch.md).
+**Decisions:** [ADR-0001](../adr/0001-android-first-compose.md), [ADR-0002](../adr/0002-transport-abstraction.md), [ADR-0003](../adr/0003-shared-core-surface-ui.md), [ADR-0004](../adr/0004-simulation-first-github-actions.md), [ADR-0005](../adr/0005-rotary-first-watch.md), [ADR-0006](../adr/0006-vk1-wire-format.md).
 
-Claims about the vehicle idea cite recon paths; hardware marked `[PROVISIONAL]` is an engineering assumption, not a recon fact. The recon explicitly warns that the OBD path, phone link and watch were undecided (`docs/recon/idea.md` §10.1/U1–U3).
+Claims about the vehicle idea cite recon paths; hardware marked `[PROVISIONAL]` is an engineering assumption, not a recon fact. The recon warns that the OBD path, phone link and watch were undecided (`docs/recon/idea.md` §10.1/U1–U3).
 
 ---
 
@@ -13,12 +14,12 @@ Claims about the vehicle idea cite recon paths; hardware marked `[PROVISIONAL]` 
 
 | Goal | Consequence |
 |---|---|
-| One engine, two product lines | All telemetry, health, trip and alert logic lives in `:core`; lines supply configuration and UI. |
-| Transport-agnostic | The engine knows `TelemetrySource`, never BLE/TCP/SPP/can details. |
-| Read-only by construction | The command allow-list contains no clear/actuation; the transport layer is write-only for AT/PID queries. |
+| One engine, two lines | Telemetry, health, trip and alert logic lives once in `:core`; lines supply configuration and UI. |
+| Transport-agnostic | The engine knows `TelemetrySource`; BLE/TCP/SPP/CAN details stay behind adapters. |
+| Read-only by construction | The command surface contains no clear/actuation. |
 | Surface-appropriate | Watch, phone and head unit share state, not layouts. |
-| Hardware-free development | Demo source and fake transports make every flow testable in CI and on a desk. |
-| Graceful old-car behaviour | Capabilities, staleness and "not supported" are first-class states. |
+| Hardware-free development | `SimulatedTelemetrySource` and `DemoVehicleConnection` make every flow testable without hardware. |
+| Graceful old-car behaviour | Capabilities and nullable snapshot fields represent "not supported" honestly. |
 | Local-first | No network dependency except a user-configured TCP adapter on the local link. |
 
 Non-goals: engine tuning, code clearing (MVP), relay/actuator control, ADAS, cloud sync, multi-user accounts.
@@ -27,14 +28,14 @@ Non-goals: engine tuning, code clearing (MVP), relay/actuator control, ADAS, clo
 
 ## 2. Platform and product lines
 
-Two product lines share one engine. `ProductLine` is engine configuration, not a code fork ([ADR-0003](../adr/0003-shared-core-surface-ui.md)).
+Two product lines share one engine. `ProductLine` is configuration, not a code fork ([ADR-0003](../adr/0003-shared-core-surface-ui.md)).
 
 ```text
                     ┌─────────────────────────────────────────────┐
                     │              VKitchen Core                  │
                     │  ProductLineConfig · sources · snapshot     │
-                    │  capabilities · rules · trips · timeline    │
-                    │  storage · demo · diagnostics               │
+                    │  capabilities · rules · trips · storage     │
+                    │  interfaces · demo · diagnostics            │
                     └───────────────┬──────────────┬──────────────┘
                                     │              │
                     ┌───────────────▼───┐      ┌───▼────────────────┐
@@ -48,289 +49,375 @@ Two product lines share one engine. `ProductLine` is engine configuration, not a
 
 | Concern | Shared (`:core`) | Auto (`driver`) | Rider (`rider`) |
 |---|---|---|---|
-| Contracts/state | all | uses | uses |
-| Source adapters | ELM327 BLE/TCP/SPP, VK1, simulated | ELM327 primary; ESP32 bridge optional; direct CAN later | sensor kit primary; ELM327 optional |
-| Metrics | enum + capability model | RPM, coolant, intake, throttle, fuel, load, MAF, trims, DTC | speed, RPM-if-available, engine temp, battery, lean, odometer |
-| Thresholds | rule engine | coolant/voltage/DTC/trim/redline | engine-temp/voltage/lean/link |
-| Poll profile | scheduler tiers | fast (5 Hz class), DTC sweep | low-rate (≤ 2 Hz), no mid-ride DTC sweep |
-| Screens | nav + shared components | pre-drive, vitals, receipt, timeline, DTC catalog | pre-ride, glance, receipt, calibration |
-| Feature flags | flag plumbing | fuel economy, trims, DTC catalog, watch, head unit | lean, engine temp, sensor kit, no head unit |
+| Contracts | all (`CORE_API`) | uses | uses |
+| Sources | ELM327, ESP32 sensor, demo | ELM327 primary; bridge optional; direct CAN later | sensor kit primary; ELM327 optional |
+| Metrics | `Metric` + `MetricCapabilities` | Speed, Rpm, CoolantC, IntakeC, ThrottlePct, BatteryVolts, FuelRateLph, FuelLevelPct, EngineLoadPct, MafGps, trims, DTCs | Speed, Rpm (if available), EngineTempC, BatteryVolts, LeanAngleDeg, OdometerKm |
+| Thresholds | rule engine | coolant/voltage/DTC/trim/redline | engine-temp/voltage/link; lean is post-ride only |
+| Poll profile | `PollingProfile` | full cadence | slower cadence (must be no faster than Auto) |
+| Screens | state + shared components | pre-drive, vitals, receipt, history, DTC catalog | pre-ride, glance, receipt, calibration |
+| Features | `Feature` flags | FuelEconomy, FuelTrims, DtcCatalog, HealthTimeline, DtcRead, HeadUnit | LeanAngle, SensorKit, DtcRead |
 | Surfaces | primitives | phone + watch + head unit | phone + watch |
 | Quality gates | unit/lint | full matrix | APK size, startup, battery, poll rate |
 
-**Rules**
+`VehicleKind { TwoWheeler, FourWheeler }` is separate from `ProductLine { Auto, Rider }`: a four-wheeler could use the Rider build, and a bike with OBD could use Auto-like metrics. The `driver` flavor sets Auto/FourWheeler and the `rider` flavor sets Rider/TwoWheeler, but the engine does not assume the pairing.
 
-1. A line may select, threshold and render; it may not parse protocols, compute health or account trips.
-2. A feature that is not supported by the configured source must be represented as `Unsupported`, never zero.
-3. Adding a line means adding a `ProductLine` value and a config, not copying `:core`.
-
-`VehicleKind { TwoWheeler, FourWheeler }` is separate from `ProductLine { Auto, Rider }`: a four-wheeler could run the Rider build, and a modern bike with OBD could run Auto-like metrics. In practice the flavors pair them (`driver` sets `FourWheeler`, `rider` sets `TwoWheeler`), but the engine does not assume the pairing.
+Gradle's flavor dimension is **`vehicle`**, with flavors `driver` and `rider` (actual build files). It is not named `productLine`.
 
 ---
 
-## 3. Module graph
+## 3. Module graph (actual scaffold)
 
 ```text
-┌────────────────────────────────────────────────────────────────────────┐
-│                              :core                                     │
-│  (Android library, Kotlin, no Compose, no Activity, no R references)   │
-│                                                                        │
-│  domain/        VehicleProfile, Metric, VehicleSnapshot, Alert,        │
-│                 PreDriveCheck, TripReceipt, HealthAssessment,          │
-│                 HealthTimeline, FuelEconomy, DtcRecord                 │
-│  source/        TelemetrySource, Elm327TelemetrySource,                │
-│                 Esp32SensorTelemetrySource, SimulatedTelemetrySource   │
-│  protocol/      ElmTransport, Elm327Session (ObdConnection),           │
-│                 Elm327Codec, PidDecoder, Vk1Parser                     │
-│  engine/        PollScheduler, RuleEngine, TripRecorder, HealthEngine, │
-│                 TimelineStore, DtcCatalog, FuelEconomyCalculator       │
-│  store/         TripStore, ProfileStore, AlertLog (interfaces + impl)  │
-│  ui/            VehicleConnection, ObdUiState, surface view models     │
-└───────────────────────────────┬────────────────────────────────────────┘
-                                │ depends on (one direction)
-        ┌───────────────────────┼────────────────────────┐
-        │                       │                        │
-┌───────▼────────┐     ┌────────▼───────┐      ┌─────────▼──────────┐
-│  :app-phone    │     │  :app-wear     │      │  :app-headunit     │
-│ driver, rider  │     │ driver, rider  │      │ driver only        │
-│ Compose + FGS  │     │ Wear Compose   │      │ Compose, ambient   │
-└────────────────┘     └────────────────┘      └────────────────────┘
+                         ┌─────────────────────────────────────────┐
+                         │  :core  (Kotlin/JVM, java-library)      │
+                         │  dev.headunits.obd.core                 │
+                         │  CORE_API: ProductLineConfig, Metric,   │
+                         │  VehicleSnapshot, TelemetrySource,      │
+                         │  ElmTransport, Elm327Client, decoders,  │
+                         │  VK1 parser, demo, VehicleConnection,   │
+                         │  SettingsRepository/TripStore interfaces│
+                         └───────────────┬───────────────┬─────────┘
+                                         │               │
+                  ┌──────────────────────▼───┐      ┌────▼──────────────────┐
+                  │ :data (Android library)  │      │ :ui (Android Compose) │
+                  │ DataStore settings,      │      │ VehicleUiState,       │
+                  │ trip store, platform I/O │      │ VehicleAction, shared │
+                  │ (planned)                │      │ screens/components    │
+                  └──────────────┬───────────┘      └────┬──────────────────┘
+                                 │                       │
+          ┌──────────────────────┴───────────┬───────────┴──────────┐
+          │                                  │                      │
+ ┌────────▼────────┐              ┌──────────▼────────┐   ┌─────────▼─────────┐
+ │ :app-phone      │              │ :app-wear         │   │ :app-headunit     │
+ │ apps/phone      │              │ apps/wear         │   │ apps/headunit     │
+ │ driver + rider  │              │ driver + rider    │   │ driver only       │
+ │ minSdk 26       │              │ minSdk 30         │   │ minSdk 26         │
+ └─────────────────┘              └───────────────────┘   └───────────────────┘
 ```
 
-- `:core` has no dependency on any app module; app modules depend only on `:core`.
-- `:core` may use Android APIs (BLE, storage) but exposes JVM-testable pure logic. Parser/decoder/rule classes have no Android imports.
-- No module other than `:app-*` declares an Activity or Compose theme.
-- Planned Gradle pins and minSdk 26: `docs/recon/toolchain.md` §4; minSdk is raised from the recon's Wear minimum of 25 because the oldest target is the Honor Pad 5 at API 26.
+| Module | Project dir | Type | minSdk | Responsibility |
+|---|---|---|---|---|
+| `:core` | `core/` | Kotlin/JVM `java-library` | JVM 17 | Frozen contracts, ELM327 protocol/client, PID decoders, VK1 parser, simulator/demo, rule/health/trip interfaces |
+| `:data` | `data/` | Android library | 26 | DataStore Preferences `SettingsRepository`, JSONL `TripStore` implementation (Room phase 2), platform I/O adapters (planned) |
+| `:ui` | `ui/` | Android Compose library | 26 | `VehicleUiState`, `VehicleAction`, shared surfaces/components; depends only on `:core` |
+| `:app-phone` | `apps/phone` | Application | 26 | Phone UI, `driver`/`rider` flavors, app IDs `dev.headunits.obd.driver` / `.rider` |
+| `:app-wear` | `apps/wear` | Application | 30 | Wear Compose UI, `driver`/`rider` flavors, same app IDs as the phone line |
+| `:app-headunit` | `apps/headunit` | Application | 26 | Ambient Auto UI, `driver` only, app ID `dev.headunits.obd.driver.headunit` |
+
+Rules:
+
+- `:core` is Android-free; it may not import `android.*` or Compose. Platform implementations belong in `:data` or an app module.
+- `:ui` depends only on `:core`; app modules depend on `:core`, `:data`, `:ui`.
+- No module other than `:app-*` declares an Activity or launcher theme.
+- App modules have **no debug application-ID suffix**.
+- `:app-headunit` declares only the `driver` flavor; it has no rider artifact.
+
+### 3.1 Rider build composition
+
+The shared engine is intentional, but Rider's size/startup gates still need enforcement:
+
+- Auto-only depth (fuel/trim panels, DTC catalog, head-unit UI) lives in `driver` flavor source sets and `:ui` composables, not in Rider navigation.
+- Rider gate builds use R8 full mode + resource shrinking for the size measurement; debug builds are measured separately for regressions.
+- `ProductLines.Rider` disables Auto-only features and metrics at runtime; composables check `Feature` flags before rendering.
+- If Rider still misses its gate, extract an optional `:feature-obd-depth` module rather than forking the engine. Record that as a new ADR.
+- Manual DI (constructors/factories) keeps optional dependencies out of Rider; no DI framework.
+
+Pins (actual catalog): Gradle wrapper 8.14.4, JDK 17, AGP 8.13.2, Kotlin 2.4.20, Compose BOM 2026.06.01 (Material3 1.4.0, Compose UI 1.11.4), Wear Compose 1.6.2, compile/target 36, build-tools 36.0.0. They have not been verified together in this workspace (`docs/recon/toolchain.md` §7).
 
 ---
 
 ## 4. Data flow
 
 ```text
-   ELM327 adapter                  ESP32 bridge / sensor kit            Demo
-   (BLE / TCP / SPP)               (BLE UART, VK1 lines)                (deterministic)
-          │                                  │                              │
-          ▼                                  ▼                              ▼
-   ┌──────────────┐                   ┌──────────────┐              ┌──────────────┐
-   │ ElmTransport │                   │ Vk1Parser    │              │ Scenario     │
-   │ (bytes)      │                   │ (lines)      │              │ generator    │
-   └──────┬───────┘                   └──────┬───────┘              └──────┬───────┘
-          ▼                                  │                              │
-   ┌──────────────┐                          │                              │
-   │ Elm327Session│  AT init, query, retry   │                              │
-   │ (ObdConnection)                         │                              │
-   └──────┬───────┘                          │                              │
-          ▼                                  ▼                              ▼
-   ┌───────────────────────────────────────────────────────────────────────────┐
-   │                        TelemetrySource (per line)                         │
-   │        Elm327TelemetrySource · Esp32SensorTelemetrySource · Simulated     │
-   └───────────────────────────────┬───────────────────────────────────────────┘
-                                   ▼
-                    VehicleSnapshot (values + quality + capabilities)
-                                   │
-          ┌────────────────────────┼─────────────────────────┐
-          ▼                        ▼                         ▼
-   ┌─────────────┐          ┌─────────────┐          ┌──────────────┐
-   │ RuleEngine  │          │ TripRecorder│          │ HealthEngine │
-   │ alerts      │          │ receipt     │          │ Good/Watch/  │
-   │ hysteresis  │          │ + journal   │          │ Service      │
-   └──────┬──────┘          └──────┬──────┘          └──────┬───────┘
-          │                        │                        │
-          └────────────┬───────────┴────────────┬───────────┘
-                       ▼                        ▼
-              ┌─────────────────┐      ┌──────────────────┐
-              │ VehicleConnection│      │ TimelineStore    │
-              │ (flows/state)    │      │ (last 30 trips)  │
-              └────────┬─────────┘      └──────────────────┘
-                       ▼
-              ┌─────────────────┐
-              │ ObdUiState      │  filtered by ProductLineConfig + capabilities
-              └───┬─────────┬───┴──────────┬──────────────┐
-                  ▼         ▼              ▼              ▼
-               watch     phone         head unit      diagnostics
+ ELM327 adapter (BLE/TCP/SPP)      ESP32 sensor kit / bridge (VK1)        Demo
+            │                                  │                          │
+            ▼                                  ▼                          ▼
+   ┌─────────────────┐               ┌──────────────────┐        ┌──────────────────┐
+   │ ElmTransport    │               │ SensorFrameParser│        │ SimulatedTelemetry│
+   │ exchange(cmd)   │               │ SensorLineCodec  │        │ Source            │
+   └────────┬────────┘               └────────┬─────────┘        └────────┬─────────┘
+            ▼                                 │                           │
+   ┌─────────────────┐                        │                           │
+   │ Elm327Client    │  init, query PID,      │                           │
+   │ (ObdConnection) │  read DTCs, voltage    │                           │
+   └────────┬────────┘                        │                           │
+            └───────────────┬─────────────────┴───────────────┬───────────┘
+                            ▼                                 ▼
+                 ┌─────────────────────┐            ┌─────────────────────┐
+                 │ TelemetrySource     │            │ DemoVehicleConnection│
+                 │ status/samples/caps │            │ (demo facade)        │
+                 └──────────┬──────────┘            └──────────┬──────────┘
+                            ▼                                  │
+              VehicleSnapshot (nullable fields + Instant)       │
+                            │                                  │
+          ┌─────────────────┼──────────────────┐               │
+          ▼                 ▼                  ▼               │
+   ┌─────────────┐   ┌─────────────┐   ┌──────────────┐       │
+   │ rules/alerts│   │ TripStore / │   │ health /     │       │
+   │ (planned)   │   │ TripReceipt │   │ PreDriveCheck│       │
+   └──────┬──────┘   └──────┬──────┘   └──────┬───────┘       │
+          └────────────┬────┴─────────────────┘               │
+                       ▼                                      │
+              ┌─────────────────────┐                         │
+              │ VehicleConnection   │◄────────────────────────┘
+              │ status/snapshot/... │
+              └──────────┬──────────┘
+                         ▼
+              ┌─────────────────────┐
+              │ VehicleUiState (:ui)│  filtered by ProductLineConfig + capabilities
+              └──┬────────┬─────────┴──────────┬──────────────┐
+                 ▼        ▼                    ▼              ▼
+              watch    phone              head unit       previews/demo
 ```
 
 ### 4.1 Invariants
 
-1. **Single in-flight ELM327 query.** The adapter is a serial command/response device; concurrency corrupts responses.
-2. **Snapshots are immutable and conflated.** UI observes the latest; slow collectors skip intermediate values.
-3. **No UI reads a transport.** Only `VehicleConnection` and `ObdUiState` cross into app modules.
-4. **Failures are values.** A failed read produces a typed `ObdError` and a degraded/stale state; exceptions do not escape the engine.
-5. **Capabilities precede rendering.** A metric with `Unsupported` never reaches a numeric widget.
-6. **Trip journal is append-only until finalisation.** Power loss may lose the tail, never corrupt a finished trip.
+1. **Single in-flight ELM327 exchange.** The adapter is a serial command/response device; concurrency corrupts responses. `ElmTransport.exchange` is suspend and serialized by the client.
+2. **Snapshots are immutable values.** UI observes the latest state; slow collectors skip intermediate values.
+3. **No UI reads a transport.** Only `VehicleConnection`/`VehicleUiState` cross into app modules.
+4. **Failures are values.** A failed query/parse produces `Result.failure`/`ElmResponse.Error`; exceptions do not escape the engine.
+5. **Capabilities precede rendering.** A metric absent from `MetricCapabilities.supported` is hidden, never zero.
+6. **Read-only.** No `04`/actuation command exists in the client.
 
 ---
 
-## 5. Public contracts
+## 5. Public contracts (frozen in CORE_API)
 
-Signatures are illustrative Kotlin, not committed source. They are the interface freeze for phase 1.
+`docs/architecture/CORE_API.md` is the source of truth. The table maps the brief's working names to the frozen names; no duplicate types may be introduced.
 
-### 5.1 `VehicleSnapshot`
+| Brief / earlier docs | Frozen in CORE_API | Notes |
+|---|---|---|
+| `VehicleSnapshot` | `VehicleSnapshot` | Flat nullable fields (`speedKph`, `rpm`, `coolantC`, …) plus `timestamp: Instant` |
+| `ConnectionStatus` | `ConnectionStatus` | `state: ConnectionState`, `targetLabel`, `message` (not a sealed hierarchy) |
+| `ObdConnection` | `Elm327Client` | Adapter-facing session: `initialize`, `query(Pid)`, `readDtcs`, `batteryVoltage` |
+| `ElmTransport` | `ElmTransport` | `exchange(command, timeout): String` + `close()` (command-level, not raw bytes) |
+| `ObdUiState` | `VehicleUiState` (in `:ui`) | One UI state per surface; actions are `VehicleAction` |
+| `TelemetrySource` | `TelemetrySource` | `status`, `samples`, `capabilities`, `connect(target)`, `disconnect()` |
+| `VehicleConnection` | `VehicleConnection` | `line`, state flows, `connect`, `runPreDriveCheck`, `refreshDtcs` |
+| `HealthTimeline` | derived from `history: List<TripReceipt>` | No separate frozen type in v0.1 |
+| `FuelEconomy` | `VehicleSnapshot.fuelRateLph` + `TripReceipt.fuelEconomyLp100km` | No separate frozen type |
+| `DtcCatalog` | `DiagnosticTroubleCode` + description data | No separate frozen catalog interface |
+
+### 5.1 Naming note
+
+This is a **rename**, not a second type: the brief's `ObdConnection` is the adapter-facing session now frozen as `Elm327Client`; the brief's `ObdUiState` is the UI projection frozen as `VehicleUiState` in `:ui`. `VehicleConnection` is the app-facing aggregate that replaces the old top-level `ObdConnection` name. See the mapping table above.
+
+### 5.2 Product configuration
 
 ```kotlin
-data class VehicleSnapshot(
-    val atMillis: Long,                 // wall clock at publication
-    val seq: Long,                      // monotonic per source session
-    val sourceId: SourceId,             // ELM327_BLE | ELM327_TCP | ELM327_SPP | ESP32_VK1 | SIMULATED
-    val values: Map<Metric, MetricValue>,
-    val capabilities: MetricCapabilities,
+enum class ProductLine { Auto, Rider }
+enum class VehicleKind { TwoWheeler, FourWheeler }
+enum class FuelType { Petrol, Diesel, Hybrid, Electric, Other }
+enum class UnitSystem { Metric, Imperial }
+
+data class VehicleProfile(
+    val line: ProductLine = ProductLine.Auto,
+    val kind: VehicleKind = VehicleKind.FourWheeler,
+    val displayName: String = "My vehicle",
+    val make: String = "",
+    val model: String = "",
+    val year: Int? = null,
+    val fuelType: FuelType = FuelType.Petrol,
+    val tankCapacityLiters: Double? = null,
+    val units: UnitSystem = UnitSystem.Metric,
 )
 
-data class MetricValue(
-    val value: Double,
-    val unit: Unit,
-    val quality: Quality,               // Good | Stale | Suspect
-    val atMillis: Long,
+enum class Feature {
+    FuelEconomy, FuelTrims, DtcCatalog, HealthTimeline,
+    LeanAngle, HeadUnit, WatchTile, SensorKit, DtcRead,
+}
+
+data class ProductLineConfig(
+    val line: ProductLine,
+    val kind: VehicleKind,
+    val metrics: Set<Metric>,
+    val features: Set<Feature>,
+    val pollProfile: PollingProfile,
 )
 
+object ProductLines { val Auto: ProductLineConfig; val Rider: ProductLineConfig }
+```
+
+### 5.3 Metrics and snapshots
+
+```kotlin
 enum class Metric {
-    Speed, Rpm, Coolant, EngineTemp, Intake, Throttle, Battery,
-    FuelRate, FuelLevel, Load, Maf, ShortTrim, LongTrim, LeanAngle, Odometer
+    Speed, Rpm, CoolantC, EngineTempC, IntakeC, ThrottlePct,
+    BatteryVolts, FuelRateLph, FuelLevelPct, EngineLoadPct,
+    MafGps, ShortFuelTrimPct, LongFuelTrimPct, LeanAngleDeg, OdometerKm,
 }
 
-class MetricCapabilities private constructor(
-    private val support: Map<Metric, Support>,
-) {
-    enum class Support { Supported, Unsupported, Unknown }
-    operator fun get(metric: Metric): Support
-    fun supported(): Set<Metric>
-    fun hideUnsupported(requested: Set<Metric>): Set<Metric>
-}
+enum class SourceKind { Elm327Ble, Elm327Tcp, Elm327Spp, Esp32Sensor, Demo }
+
+data class MetricCapabilities(val supported: Set<Metric>, val source: SourceKind)
+
+data class VehicleSnapshot(
+    val timestamp: Instant = Instant.now(),
+    val speedKph: Int? = null,
+    val rpm: Int? = null,
+    val coolantC: Int? = null,
+    val engineTempC: Int? = null,
+    val intakeC: Int? = null,
+    val throttlePct: Double? = null,
+    val batteryVolts: Double? = null,
+    val fuelRateLph: Double? = null,
+    val fuelLevelPct: Double? = null,
+    val engineLoadPct: Double? = null,
+    val mafGps: Double? = null,
+    val shortFuelTrimPct: Double? = null,
+    val longFuelTrimPct: Double? = null,
+    val leanAngleDeg: Double? = null,
+    val odometerKm: Double? = null,
+)
 ```
 
-Rules: values may be missing while support is `Unknown` during discovery; `Stale` is set by the publisher when `now - atMillis > stalenessBudget(metric)` (3 s default; 10 s for slow metrics); a snapshot is never mutated in place.
+There is no per-metric quality flag in v0.1. Staleness is derived from `timestamp` at the UI/engine layer (budget per metric, e.g. 3 s fast / 10 s slow). `null` means unsupported or not yet sampled; the capability set disambiguates. This is a known v0.1 limitation: a stale value still shows its last number unless the UI dims it by age. PRD CORE-03 tracks the UI behavior.
 
-### 5.2 `ConnectionStatus`
-
-```kotlin
-sealed interface ConnectionStatus {
-    data object Idle : ConnectionStatus
-    data class Scanning(val transport: TransportKind) : ConnectionStatus
-    data class Connecting(val transport: TransportKind, val target: String?) : ConnectionStatus
-    data class Initializing(val step: InitStep) : ConnectionStatus
-    data class Connected(
-        val source: SourceId,
-        val displayName: String,
-        val transport: TransportKind,
-    ) : ConnectionStatus
-    data class Degraded(val reason: ObdError, val retryInMillis: Long?) : ConnectionStatus
-    data object Disconnected : ConnectionStatus
-    data class Failed(val reason: ObdError) : ConnectionStatus
-}
-
-enum class InitStep { Reset, EchoOff, LinefeedsOff, SpacesOff, ProtocolAuto, TimeoutSet, Capabilities, Ready }
-
-sealed class ObdError(val code: String, val userMessageKey: String) {
-    // AdapterNotFound, PermissionDenied, BluetoothOff, ConnectTimeout, InitFailed,
-    // GarbageResponse, UnsupportedPid, TransportClosed, ProtocolMismatch,
-    // LocalNetworkBlocked, StorageFull, Internal
-}
-```
-
-`ConnectionStatus` is the only connection state surfaces render. `Degraded` is recoverable; `Failed` requires a user action (permissions, adapter choice, Bluetooth).
-
-### 5.3 `ElmTransport`
+### 5.4 Connection
 
 ```kotlin
-enum class TransportKind { Ble, Tcp, Spp, Esp32Uart, Mock }
+enum class ConnectionState { Disconnected, Scanning, Connecting, Initializing, Connected, Error }
 
-interface ElmTransport {
-    val kind: TransportKind
-    suspend fun open(): Result<Unit>
-    suspend fun write(bytes: ByteArray): Result<Unit>
-    fun incoming(): Flow<ByteArray>     // raw notifications/reads, no line semantics
-    suspend fun close()
+data class ConnectionStatus(
+    val state: ConnectionState = ConnectionState.Disconnected,
+    val targetLabel: String? = null,
+    val message: String? = null,
+)
+
+sealed interface ConnectionTarget {
+    data class Ble(val address: String, val name: String = "", val source: SourceKind = SourceKind.Elm327Ble) : ConnectionTarget
+    data class Tcp(val host: String, val port: Int = 35000) : ConnectionTarget
+    data class Spp(val address: String, val name: String = "") : ConnectionTarget   // provisional
+    data class SensorBle(val address: String, val name: String = "") : ConnectionTarget
+    data object Demo : ConnectionTarget
 }
-```
 
-The transport moves bytes and nothing else. It does not know AT commands, PIDs, line endings or reconnection policy. Reconnection belongs to the source; line assembly to `Elm327Codec`.
-
-### 5.4 `ObdConnection`
-
-```kotlin
-interface ObdConnection {
-    val adapter: AdapterInfo?            // name, protocol string, voltage if reported
-    suspend fun initialize(): Result<AdapterInfo>
-    suspend fun query(command: String): Result<String>   // one command, one response, serialized
-    suspend fun close()
-}
-```
-
-This is the ELM327-specific session contract, implemented by `Elm327Session` over an `ElmTransport`. It was the top-level name in the first brief; at the app-facing layer it is superseded by `VehicleConnection` (ADR-0002). It remains public inside `:core` because fake implementations make parser/scheduler tests deterministic.
-
-**Command allow-list (v1):** `ATZ`, `ATE0`, `ATL0`, `ATS0`, `ATSP0`, `ATST FF`, `ATI`, `ATDPN`, `01xx`, `03`, `07`, `0A`, `0100/0120/0140`. No `04`, no `AT` write/actuation commands, no service writes.
-
-### 5.5 `TelemetrySource`
-
-```kotlin
 interface TelemetrySource {
-    val id: SourceId
+    val status: StateFlow<ConnectionStatus>
+    val samples: Flow<VehicleSnapshot>
     val capabilities: StateFlow<MetricCapabilities>
-    suspend fun connect(profile: VehicleProfile): Result<Unit>
-    fun snapshots(): Flow<VehicleSnapshot>       // conflated
-    suspend fun readDtcs(): Result<List<DtcRecord>>
-    suspend fun close()
+    suspend fun connect(target: ConnectionTarget): Result<Unit>
+    suspend fun disconnect()
 }
 ```
 
-Implementations: `Elm327TelemetrySource`, `Esp32SensorTelemetrySource`, `SimulatedTelemetrySource`. The engine picks one from the profile and product-line config; no surface constructs a source directly.
+`ConnectionState.Error` carries `message`; user-facing strings map from it. A recoverable drop is `Error` with a retry message, not a new state.
 
-### 5.6 `VehicleConnection`
+### 5.5 ObdConnection (brief) / Elm327Client (frozen)
+
+```kotlin
+interface ElmTransport {
+    suspend fun exchange(command: String, timeout: Duration = 3.seconds): String
+    suspend fun close()
+}
+
+data class Pid(val mode: Int, val code: Int, val name: String, val responseBytes: Int, val minInterval: Duration)
+
+object Pids {
+    val RPM, Speed, Coolant, Intake, Throttle, ControlModuleVolts,
+        FuelRate, FuelLevel, EngineLoad, Maf, ShortFuelTrim, LongFuelTrim,
+        SupportedPids01, SupportedPids21, SupportedPids41: Pid
+}
+
+sealed interface ElmResponse {
+    data class Data(val bytes: List<ByteArray>) : ElmResponse
+    data object NoData : ElmResponse
+    data object Ok : ElmResponse
+    data class Error(val message: String) : ElmResponse
+}
+
+object Elm327Protocol { fun parse(raw: String): ElmResponse }
+
+class Elm327Client(transport: ElmTransport, sleep: suspend (Duration) -> Unit = { delay(it) }) {
+    suspend fun initialize(): Result<String>
+    suspend fun query(pid: Pid): Result<ByteArray>
+    suspend fun readDtcs(): Result<List<String>>
+    suspend fun batteryVoltage(): Result<Double>
+}
+
+object PidDecoders {
+    fun rpm(bytes: ByteArray): Int?
+    fun speedKph(bytes: ByteArray): Int?
+    fun coolantC(bytes: ByteArray): Int?
+    fun intakeC(bytes: ByteArray): Int?
+    fun throttlePct(bytes: ByteArray): Double?
+    fun controlModuleVolts(bytes: ByteArray): Double?
+    fun fuelRateLph(bytes: ByteArray): Double?
+    fun fuelLevelPct(bytes: ByteArray): Double?
+    fun engineLoadPct(bytes: ByteArray): Double?
+    fun mafGps(bytes: ByteArray): Double?
+    fun shortFuelTrimPct(bytes: ByteArray): Double?
+    fun longFuelTrimPct(bytes: ByteArray): Double?
+}
+```
+
+`Elm327Client` is the contract the brief called `ObdConnection`. It is the only type that may send AT/PID commands. The v0.1 command surface is init + Mode 01/03/07/0A; no clear.
+
+### 5.6 ObdUiState (brief) / VehicleUiState (frozen)
 
 ```kotlin
 interface VehicleConnection {
+    val line: ProductLine
     val status: StateFlow<ConnectionStatus>
     val snapshot: StateFlow<VehicleSnapshot>
     val capabilities: StateFlow<MetricCapabilities>
-    val alerts: SharedFlow<Alert>
+    val alerts: StateFlow<List<Alert>>
     val health: StateFlow<HealthAssessment>
     val preDrive: StateFlow<PreDriveCheck?>
     val lastTrip: StateFlow<TripReceipt?>
-    val history: StateFlow<HealthTimeline>
-    val dtcs: StateFlow<List<DtcRecord>>
+    val history: StateFlow<List<TripReceipt>>
+    val dtcs: StateFlow<List<DiagnosticTroubleCode>>
 
-    suspend fun connect(profile: VehicleProfile)
+    suspend fun connect(target: ConnectionTarget): Result<Unit>
     suspend fun disconnect()
-    suspend fun refresh()
-    fun acknowledge(alertId: String)
+    suspend fun runPreDriveCheck(): Result<PreDriveCheck>
+    suspend fun refreshDtcs(): Result<List<DiagnosticTroubleCode>>
+}
+
+// :ui
+data class VehicleUiState(
+    val profile: VehicleProfile,
+    val connection: ConnectionStatus,
+    val snapshot: VehicleSnapshot,
+    val capabilities: MetricCapabilities,
+    val health: HealthAssessment,
+    val preDrive: PreDriveCheck?,
+    val lastTrip: TripReceipt?,
+    val history: List<TripReceipt>,
+    val alerts: List<Alert>,
+    val dtcs: List<DiagnosticTroubleCode>,
+    val demoMode: Boolean,
+    val busy: Boolean = false,
+)
+
+sealed interface VehicleAction {
+    data class Connect(val target: ConnectionTarget) : VehicleAction
+    data object Disconnect : VehicleAction
+    data object RunPreDrive : VehicleAction
+    data object RefreshDtcs : VehicleAction
+    data object StartDemo : VehicleAction
+    data class SaveProfile(val profile: VehicleProfile) : VehicleAction
+    data object ClearTrips : VehicleAction
 }
 ```
 
-`VehicleConnection` is the app-facing aggregate named in the product brief. It has no Android View, no Compose state and no navigation knowledge.
+`VehicleUiState` is the frozen name for the brief's `ObdUiState`. Surfaces compose their own layout from it; no surface owns a second connection.
 
-### 5.7 `ObdUiState`
+### 5.7 Domain records
 
-```kotlin
-data class ObdUiState(
-    val line: ProductLine,               // Auto | Rider
-    val status: ConnectionStatus,
-    val snapshot: VehicleSnapshot,
-    val health: HealthAssessment,
-    val activeAlerts: List<Alert>,
-    val preDrive: PreDriveCheck?,
-    val lastTrip: TripReceipt?,
-    val capabilities: MetricCapabilities,
-    val demo: Boolean,
-    val readOnly: Boolean = true,        // always true in v1
-)
-```
+| Record | Frozen fields (summary) |
+|---|---|
+| `DiagnosticTroubleCode` | `code`, `description`, `severity`, `likelyCauses` |
+| `Alert` | `id`, `severity`, `title`, `detail` |
+| `HealthReason` | `label`, `detail`, `severity` |
+| `HealthAssessment` | `state` (`Good`/`Watch`/`Service`), `headline`, `reasons` |
+| `CheckItem` | `label`, `value`, `state`, `detail` |
+| `PreDriveCheck` | `kind`, `checkedAt`, `overall`, `items` |
+| `TripReceipt` | id, line, kind, start/end, distance, duration, idle, avg/max speed, fuel/economy, max coolant/engine temp, start/end volts, max lean, new DTCs |
+| `SettingsRepository` | `profile`, `lastTarget`, `demoMode` flows; save methods |
+| `TripStore` | `append`, `recent(limit=30)`, `clear` |
 
-One state object per surface, produced by a surface view model from `VehicleConnection` plus `ProductLineConfig`. Phone may add screen-local state (selected tab, DTC detail), never a second connection.
-
-### 5.8 Domain contracts
-
-| Contract | Shape (summary) | Invariants |
-|---|---|---|
-| `VehicleProfile` | id, `VehicleKind`, `ProductLine`, make/model/year, fuel type, tank litres, units, adapter preference, sensor-kit flag | Persisted locally; one active profile in MVP; switching stops the session |
-| `PreDriveCheck` | at, verdict (`ALL_CLEAR`/`WATCH`/`SERVICE`), items, battery V, coolant °C, DTC summary, readiness | Verdict always has ≥ 0 reasons; unknown data lowers confidence, never fabricates |
-| `TripReceipt` | id, start/end, distance, duration, moving/idle, avg/max speed, fuel/economy?, max coolant/engine temp, start/end voltage, new DTCs, quality | Immutable once written; partial flag if data was stale/lost |
-| `HealthAssessment` | level (`GOOD`/`WATCH`/`SERVICE`), reasons[ ], updatedAt, confidence | Reasons must be non-empty for WATCH/SERVICE; no "unknown" level |
-| `HealthTimeline` | window (last 30 trips or 30 days), points: battery start/end, warm-up seconds, coolant/engine-temp peak, DTC events | Local only; bounded size; points survive restart |
-| `FuelEconomy` | instant L/100 km?, trip average?, source (`FUEL_RATE`/`MAF`/`UNSUPPORTED`) | Unsupported is explicit; no estimate from speed alone |
-| `DtcCatalog` | code → meaning, severity, likely causes, urgency, system | Curated/open data; unknown code renders raw + "no entry" |
-| `TripStore` | append(journal), finalize, last, history(limit), deleteAll | Atomic finalize; bounded retention; no cloud |
-
-`Alert` carries id, severity (`INFO`/`WATCH`/`WARNING`/`CRITICAL`), metric, title key, detail, dedup key and cooldown. Severity vocabulary follows the recon's alert model (`docs/recon/reuse.md` §9) but is reimplemented.
+There is no `quality`/`confidence`/`urgency` field in v0.1. Severity (`Info`/`Warning`/`Critical`) and health reasons carry the actionable meaning; richer catalog fields are a backlog item.
 
 ---
 
@@ -339,203 +426,211 @@ One state object per surface, produced by a surface view model from `VehicleConn
 ### 6.1 Kinds and selection
 
 ```text
-VehicleProfile.adapter
+VehicleProfile + ConnectionTarget
         │
-        ├── Mock ────────────────► SimulatedTelemetrySource        (always available)
-        ├── Ble(adapter) ────────► Elm327TelemetrySource(BleTransport)
-        ├── Tcp(host, port) ─────► Elm327TelemetrySource(TcpTransport)
-        ├── Spp(adapter) ────────► Elm327TelemetrySource(SppTransport)   [PROVISIONAL]
-        └── Esp32Uart(name) ─────► Esp32SensorTelemetrySource(Vk1Transport)
+        ├── Demo ───────────────► SimulatedTelemetrySource / DemoVehicleConnection
+        ├── Ble(adapter) ───────► Elm327Client(BleElmTransport)
+        ├── Tcp(host, port) ────► Elm327Client(TcpElmTransport)
+        ├── SensorBle(name) ────► sensor TelemetrySource (VK1)
+        └── Spp(adapter) ───────► Elm327Client(SppElmTransport)   [PROVISIONAL]
 ```
 
-Selection is explicit in the profile; auto-connect retries the last successful endpoint once at startup, then idles. There is no silent fallback from BLE to SPP: the user chose the adapter, and a wrong fallback can hide a permissions problem.
+- `ConnectionTarget` is the selection; the app does not silently fall back between transports. `Demo` is always available.
+- `lastTarget` is persisted via `SettingsRepository`; startup retries it once, then shows `Disconnected`/`Error` without a modal loop.
+- `ElmTransport` is command-level: it owns link framing/notification assembly and returns one textual response. This keeps the frozen `Elm327Client` Android-free and makes fakes trivial.
 
 | Kind | Android API | Notes |
 |---|---|---|
-| BLE | 26+ | GATT central; adapter-specific service/characteristic; serialize writes; request MTU 247 opportunistically. |
-| TCP | 26+ | Wi-Fi ELM327, default port 35000 in the recon's sibling design (`docs/recon/reuse.md` H6); plain socket, no TLS. Android 16 local-network permission must be verified. |
-| SPP | 26+ | Classic Bluetooth fallback for phones/adapters that expose it; ESP32-S3 is BLE-only and cannot be assumed to be an SPP endpoint (`docs/recon/idea.md` §10.1/U1). `[PROVISIONAL]` |
-| ESP32 UART | 26+ | BLE UART (VK1); see §6.3. |
-| Mock | all | Deterministic simulation; no permissions. |
+| BLE | 26+ (wear 30+) | GATT central; adapter-specific service/characteristic; serialized exchanges; MTU opportunistic |
+| TCP | 26+ | Wi-Fi ELM327, default port 35000 (`CORE_API`); plain socket, no TLS; at target 36 `INTERNET` is sufficient, target 37 adds `ACCESS_LOCAL_NETWORK` |
+| SPP | 26+ | Classic fallback only; ESP32-S3 is BLE-only (`kitchen/raw/esp32-1.md:21`) `[PROVISIONAL]` |
+| Sensor BLE | 26+ / 30+ | VK1 lines over a BLE UART service; no ELM327 |
+| Demo | all | No permissions, deterministic |
 
-### 6.2 ELM327 adapter variance
+### 6.2 ELM327 variance
 
-- Adapters differ in BLE service/characteristic UUIDs, write-with-response behaviour, echo defaults and clone firmware quirks. The engine discovers characteristics by scanning for a writable/notifying pair and keeps a small local table of known adapters; it does not assume one UUID.
-- Request/response is strictly serialized. A timeout cancels the pending query, drains stale input, and counts toward re-init.
-- Errors are typed: `NO DATA`, `?`, `UNABLE TO CONNECT`, `BUS INIT: ...ERROR`, `BUFFER FULL`, `STOPPED`, silence and garbage map to `ObdError` values.
-- SPP exists because cheap adapters are often Classic-only (`docs/recon/reuse.md` §7); it is a phone-side transport, never an ESP32 transport.
+- Adapters differ in BLE UUIDs, echo defaults, timing and clone firmware. Discovery scans for a writable/notifying pair and keeps a small local table; no single UUID is assumed.
+- **Library choice:** use `no.nordicsemi.android:ble-ktx:2.11.0` (BSD-3) for GATT operations and the platform `BluetoothLeScanner` for discovery. Do not wrap discovery in the Nordic library. The dependency is planned, not yet in the catalog.
+- **OBD parsing:** keep a thin clean-room parser. `obd-java-api` 1.0 is Apache-2.0 but archived/2017 and blocking-stream shaped, so it is reference-only; do not use AndroidOBD 1.9.0 (minSdk 28, license ambiguity).
+- `Elm327Client` serializes exchanges. Timeouts cancel the pending command, drain stale input and count toward re-init.
+- `Elm327Protocol.parse` maps `NO DATA`, `?`, `UNABLE TO CONNECT`, `BUS INIT: ...ERROR`, `BUFFER FULL`, `STOPPED`, silence and garbage to `ElmResponse` values; no exception escapes.
+- SPP is a phone-side transport; the ESP32 cannot be assumed to expose Classic.
 
-### 6.3 ESP32 BLE UART bridge and VK1
+### 6.3 ESP32 sensor line protocol (VK1, frozen)
 
-The ESP32-S3 is documented as BLE 5.0, not Classic (`kitchen/raw/esp32-1.md:21`). The bridge exposes a **Nordic-UART-style GATT service** and emits newline-delimited ASCII frames. UUIDs are `[PROVISIONAL]` and deliberately not the HUR Android-Auto relay UUIDs (`docs/recon/reuse.md` §6.2, §10):
-
-| Role | UUID (provisional) |
-|---|---|
-| Service | `6E400001-B5A3-F393-E0A9-E50E24DCCA9E` |
-| Phone → ESP32 (write) | `6E400002-B5A3-F393-E0A9-E50E24DCCA9E` |
-| ESP32 → phone (notify) | `6E400003-B5A3-F393-E0A9-E50E24DCCA9E` |
-
-**VK1 line format**
+The format is comma/equals, versioned and checksummed (ADR-0006; CORE_API was amended from its initial pipe sketch, which was never implemented):
 
 ```text
-VK1,ver=1,seq=1234,t=456789,spd=42.5,rpm=2100,tmp=88,bat=12.4,lean=-12.3,odo=12345.6*12\n
+VK1,ver=1,seq=1234,t=1700000000000,spd=42,rpm=3200,tmp=78,bat=12.4,lean=18,odo=12345.6*09\n
 ```
 
-- ASCII, comma-separated `key=value`, fixed units (km/h, rpm, °C, V, degrees, km), `\n` terminator, `*` + two hex digits XOR checksum over the preceding bytes.
-- `ver` is mandatory in `HELLO`; unknown keys are ignored (forward compatibility); missing keys mean unsupported, not zero.
-- Parser limits: 256-byte line, 20 fields, numeric range validation, reject on bad checksum/version, discard partial lines, tolerate CRLF and packet splits.
-- Rates: Auto bridge 5 Hz; Rider kit 2 Hz (Rider never exceeds 2 Hz snapshots/UI).
-- Reconnect: exponential backoff 1 s → 30 s, resubscribe on `onCharacteristicChanged` registration loss; `HELLO`/version renegotiation on every reconnect.
-
-Detailed hardware assumptions: [esp32-bridge](../runbooks/esp32-bridge.md), [esp32-sensor-kit](../runbooks/esp32-sensor-kit.md).
+- Keys map to `Metric`: `spd`, `rpm`, `cool`, `tmp`, `intake`, `thr`, `bat`, `frate`, `flevel`, `load`, `maf`, `stft`, `ltft`, `lean`, `odo`. Fixed units (km/h, rpm, °C, %, V, L/h, g/s, degrees, km).
+- `ver` is mandatory (currently 1), `seq` monotonic, `t` epoch millis; `*` + two hex digits is XOR of the preceding bytes; a trailing `\n` is allowed.
+- Unknown keys are ignored; a missing key means unsupported, never zero; bad checksum/version/malformed field returns failure. Max 256 bytes / 20 fields.
+- `SensorFrame(timestamp, sequence, values)` and `SensorFrameParser.parse(line, receivedAt)` are in `:core`; `SensorLineCodec.encode` round-trips.
+- The bridge/kit emits lines at its configured rate. App-side policy: Auto may consume up to 5 Hz; **Rider caps publication at 2 Hz**. These caps are product policy, not frozen in the parser.
+- BLE service UUIDs are `[PROVISIONAL]` and deliberately not the HUR Android-Auto relay UUIDs (`docs/recon/reuse.md` §6.2). Proposal: service `6E400001-B5A3-F393-E0A9-E50E24DCCA9E`, write `6E400002-…`, notify `6E400003-…`. Verify for collisions before flashing.
+- Reconnect/backoff and "one central at a time" are bridge policies to be implemented; the app surfaces `ConnectionState.Error` with a message rather than corrupting frames.
 
 ### 6.4 Direct CAN (phase 2, not v1)
 
-The source note's "₹150 CAN transceiver" is not a protocol stack (`kitchen/raw/esp32-1.md:2`; `docs/recon/idea.md` §10.1/U2). The phase-2 design is:
+The source note's "₹150 CAN transceiver" is not a protocol stack (`kitchen/raw/esp32-1.md:2`; `docs/recon/idea.md` §10.1/U2). Phase 2 uses an ESP32 TWAI listen-only tap behind the same `TelemetrySource`/VK1 shape:
 
 ```text
-OBD-II pins 6/14 (CAN-H/L) ── transceiver ── ESP32-S3 TWAI (listen-only, no ACK)
-        │                                              │
-        └── pins 4/16 (GND/+12 V) protected, fused      └── ISO-TP → VK1 or direct BLE
+OBD pins 6/14 ── transceiver ── ESP32-S3 TWAI (listen-only, ACK disabled)
+        │                              │
+        └── pins 4/16 protected, fused └── ISO-TP → VK1 → app
 ```
 
-Constraints: verify pinout and protocol on the actual car, listen-only/ACK-disabled, never transmit, fused and protected, bench with a simulator before the vehicle (`docs/recon/idea.md` §10.3). Direct CAN is a different harness and safety case; ADR-0002 keeps it behind the same `TelemetrySource` contract.
+No transmit path, fused/protected supply, verified pinout and a bench simulator first (`docs/recon/idea.md` §10.3). Same `TelemetrySource` contract; no app rewrite.
 
 ---
 
-## 7. ELM327 initialization and PID scheduling
+## 7. ELM327 initialization and polling
 
-### 7.1 Initialization sequence
+### 7.1 Initialization
 
-Sequence (public ELM327 behaviour; the recon records the same shape in HUR, treated as clean-room reference — `docs/recon/reuse.md` H3):
+`Elm327Client.initialize()` performs (public ELM327 behavior; the recon records the same shape in HUR as a clean-room reference, `docs/recon/reuse.md` H3):
 
-| Step | Command | Purpose | Failure handling |
-|---|---|---|---|
-| 1 | `ATZ` | Reset adapter | Timeout → re-open transport once, then `InitFailed` |
-| 2 | `ATE0` | Echo off | Ignore "OK" variants; a missing OK after retry is fatal |
-| 3 | `ATL0` | Linefeeds off | Fatal only if subsequent parsing fails |
-| 4 | `ATS0` | Spaces off | Non-fatal |
-| 5 | `ATSP0` | Protocol auto | Non-fatal; record chosen protocol via `ATDPN` |
-| 6 | `ATST FF` | Max timeout | Non-fatal |
-| 7 | `ATI` | Adapter identity | Record for diagnostics; missing is non-fatal |
-| 8 | `0100`, `0120`, `0140` | Supported-PID bitmaps | Missing bitmap → capabilities `Unknown`; probe individual PIDs |
-| 9 | `0101` | MIL + readiness | Pre-drive input |
-| 10 | `03`, `07`, `0A` | Stored/pending/permanent DTCs | Empty is a valid answer |
+| Step | Command | Purpose |
+|---|---|---|
+| 1 | `ATZ` | Reset adapter |
+| 2 | `ATE0` | Echo off |
+| 3 | `ATL0` | Linefeeds off |
+| 4 | `ATS0` | Spaces off |
+| 5 | `ATSP0` | Protocol auto |
+| 6 | `ATST FF` | Max timeout |
+| 7 | `ATI` / `ATDPN` | Identity/protocol (diagnostics) |
+| 8 | `0100`, `0120`, `0140` | Supported-PID bitmaps → capabilities |
 
-Rules: every AT command gets a bounded timeout (default 2 s, init 5 s); a clone that needs a longer settle time gets one retry per step; the whole init budget is 15 s before `InitFailed`. Initialization is idempotent and re-runs after 3 consecutive transport timeouts or a protocol mismatch.
+Rules: bounded timeout per exchange (default 3 s, init may use longer); one retry per step for clone settle time; init budget ~15 s; idempotent re-init after repeated timeouts; `Result.failure` carries a typed message, never a raw exception.
 
 ### 7.2 Capability discovery
 
-- Decode the 32-bit masks from `0100/0120/0140` into `MetricCapabilities`.
-- Map metrics to PIDs: RPM `0C`, speed `0D`, coolant `05`, intake `0F`, throttle `11`, load `04`, MAF `10`, fuel rate `5E`, fuel level `2F`, voltage `42`, trims `06/07`.
-- A bit set does not guarantee a value on this ECU: an individual `NO DATA` demotes that metric to `Unsupported` for the session and is logged.
-- Capabilities are cached per adapter + profile and re-probed on connect; the UI reacts by hiding metrics.
+- Decode the 32-bit masks into `MetricCapabilities.supported` with `SourceKind`.
+- Map metrics to `Pids`: RPM `0C`, speed `0D`, coolant `05`, intake `0F`, throttle `11`, load `04`, MAF `10`, fuel rate `5E`, fuel level `2F`, voltage `42`, trims `06/07`.
+- A set bit does not guarantee a value: an individual `NoData` removes that metric from the session's supported set.
+- Capabilities are cached per adapter/profile and re-probed on connect. The UI hides unsupported metrics (PRD CORE-02).
 
-### 7.3 Scheduling tiers
+### 7.3 Polling profile (frozen defaults)
 
-| Tier | Metrics | Auto cadence | Rider cadence |
-|---|---|---|---|
-| Urgent | RPM, speed, throttle | 500 ms | 1 s (speed); RPM 1 s if present |
-| Normal | coolant, load, intake, voltage | 2 s | engine temp 2 s |
-| Slow | fuel level/rate, trims, MAF | 5 s | battery 4 s |
-| Discovery/DTC | capability bitmaps, `03/07/0A` | on connect + every 5 min | on connect only |
+`PollingProfile` defaults in `CORE_API`:
 
-- Only one query is in flight; tiers are a priority queue, not parallel coroutines.
-- Adaptive failure backoff: 1 s, 2 s, 4 s, 8 s, 16 s, 30 s cap; success resets to base.
-- While the screen is off on phone, RPM/speed drop to the normal tier unless a trip is active; the guardian keeps the urgent tier for its rules.
-- Rider is capped at 2 Hz publication regardless of source cadence; the UI coalesces.
-- The scheduler never queries unsupported PIDs, and never runs a DTC sweep while the rider is moving.
+| Field | Default |
+|---|---|
+| `rpm` | 100 ms |
+| `speed` | 200 ms |
+| `temperature` | 1 s |
+| `battery` | 2 s |
+| `fuel` | 1 s |
+| `trims` | 1 s |
+
+- Only one query is in flight; the scheduler is a priority queue, not parallel coroutines.
+- `Pid.minInterval` is a floor; the active profile can be slower but not faster.
+- `ProductLines.Rider` supplies a slower profile; its exact values must be recorded in CORE_API when fixed, and must be no faster than Auto.
+- Failure backoff (implementation policy): 1 s → 30 s cap; success resets. Re-init after 3 consecutive timeouts.
+- DTC reads: on connect and periodically (Auto); on connect only for Rider (no sweep while moving).
+- While the phone screen is off with an active trip, keep the guardian-critical cadence; otherwise degrade to slower tiers.
+- The Rider UI/publication cap is 2 Hz even if the kit emits faster (PRD R-05).
 
 ### 7.4 Parsing pipeline
 
 ```text
-bytes → line assembler (\r, \n, ">") → echo/blank/SEARCHING removal
-      → CAN header strip (7E8, 18DAF110) → hex tokenizer
-      → service/PID match → decoder → MetricValue(quality)
+raw response → Elm327Protocol.parse → ElmResponse
+   Data(bytes) → PidDecoders.<metric> → nullable value → VehicleSnapshot
+   NoData → capability removal / unchanged snapshot
+   Error → typed failure, backoff
 ```
 
-Multi-frame and multi-ECU responses are split on the ELM327 prompt; only the first complete response for the requested service/PID is used, extras are logged at debug. Parser edge cases and vectors: [TEST_PLAN](../sdlc/TEST_PLAN.md).
+Multi-frame/multi-ECU assembly is the transport's job where needed; the parser accepts the frozen `List<ByteArray>` shape. Parser vectors: TEST_PLAN §2–§5.
 
 ---
 
-## 8. BLE permissions and platform constraints
+## 8. Permissions and platform constraints
 
-### 8.1 Permission matrix
+### 8.1 Actual manifests
 
-| Android | Required | Notes |
+The phone and wear manifests already declare:
+
+- `INTERNET`
+- `BLUETOOTH_SCAN` with `neverForLocation`
+- `BLUETOOTH_CONNECT`
+- `ACCESS_FINE_LOCATION` with `maxSdkVersion="30"`
+- phone: `POST_NOTIFICATIONS`
+- `uses-feature bluetooth_le` required=false
+- wear: `uses-feature android.hardware.type.watch` required=true, and `com.google.android.wearable.standalone=true`
+- `allowBackup=false`
+
+Missing/verify:
+
+- API 34+ foreground-service type/permission is **not** declared yet; add it when the phone session service exists.
+- The wear manifest has no `POST_NOTIFICATIONS`; add it if watch notifications (not just in-app cards/haptics) are used.
+- At target 36, Wi-Fi/TCP works with `INTERNET`; `ACCESS_LOCAL_NETWORK` becomes relevant only when the project raises `targetSdk` to 37. Keep this as a target-37 migration item, not a current blocker (RISK R-10).
+- No `ACCESS_BACKGROUND_LOCATION`, no `BODY_SENSORS`; keep it that way.
+
+Flow: request only what the chosen transport needs, in context. On API 26 (Honor Pad 5), scanning needs `ACCESS_FINE_LOCATION`; on API 31+ it uses `BLUETOOTH_SCAN`/`CONNECT`; notifications are API 33+. Denial is an `Error` state with a settings action, not a crash.
+
+### 8.2 Devices
+
+| Device | API | Role |
 |---|---|---|
-| 26–30 | `BLUETOOTH`, `BLUETOOTH_ADMIN`, `ACCESS_FINE_LOCATION` | Location is required for BLE scanning on the Honor Pad 5 (API 26). Explain why; never request background location. |
-| 31+ | `BLUETOOTH_SCAN` (`neverForLocation`), `BLUETOOTH_CONNECT` | No location permission for scanning; `neverForLocation` filters beacon-like results. |
-| 33+ | `POST_NOTIFICATIONS` | Guardian alerts on phone; request in context, not at first launch. |
-| 34+ | `FOREGROUND_SERVICE_CONNECTED_DEVICE` + service type | Phone session service. |
-| All | No `ACCESS_BACKGROUND_LOCATION`, no `BODY_SENSORS` | Not needed; lean comes from the bike kit, not the watch. |
+| Honor Pad 5 (3/4 GB, 1920×1200) | 26 | Oldest target; large-screen phone/tablet and head-unit-like test |
+| Companion phone | 36 | Newest target; BLE + local-network behavior |
+| Galaxy Watch 4 Classic | Wear OS 4 / API 30+ | Watch target; rotary bezel |
+| Galaxy Watch 4 non-Classic / Wear emulator | 30+ | No-bezel fallback |
+| Aftermarket Android head unit | 26+ (assumed) | Auto ambient surface; no GMS guarantee |
 
-Flow: onboarding explains the read-only link, then requests only the permissions for the chosen transport. Denial is a first-class state (`PermissionDenied`) with a settings deep link, not a crash. Android 8.0's location gate and Android 12+'s nearby-devices split must both be exercised (TEST_PLAN device matrix).
-
-### 8.2 Local network (TCP) — verify
-
-Android 16 introduces a local-network permission/behaviour change for apps that connect to LAN devices. The Wi-Fi/TCP ELM327 path is exactly such a connection. This is a **risk to verify on API 36**, not a settled behaviour: the app must handle a denied/absent local-network grant as `LocalNetworkBlocked`, explain it, and keep BLE/demo working (RISKS R-14).
-
-### 8.3 Watch and head-unit platform notes
-
-- Galaxy Watch 4 (Wear OS, API 30+) satisfies Wear Compose's minSdk 25; the project minSdk is 26.
-- Watch BLE scanning uses the same permission split; pairing/companion APIs are not assumed.
-- The head unit is assumed API 26+ with no Play-services guarantee; no GMS-dependent APIs, no dynamic colour (API 31+), no blur/expensive effects.
-- No low-RAM/Android Go flags anywhere; Rider lightness is UX/polling/dependency discipline, not a device class.
+Wear minSdk is **30** (actual build), phone/head-unit/data/ui minSdk **26**. The Rider line is not an Android Go/low-RAM variant; "Go-like" is product strategy only.
 
 ---
 
 ## 9. Threading, lifecycle and ownership
 
-### 9.1 Threading model
+### 9.1 Threading (planned implementation)
 
 ```text
-BLE/GATT callback thread ──offer──► Channel<ByteArray>(capacity 64, DROP_OLDEST)
-                                            │
-Dispatcher.IO.limitedParallelism(1) ──► session actor: write → await response → parse
-                                            │
-                                   MutableStateFlow<VehicleSnapshot> (conflated)
-                                            │
-                     ┌──────────────────────┼──────────────────────┐
-                     ▼                      ▼                      ▼
-                RuleEngine             TripRecorder           HealthEngine
-              (same actor, or a      (collects snapshots)    (collects snapshots)
-               child coroutine)
+BLE/GATT callback ──► transport assembles one response ──► ElmTransport.exchange (suspend)
+                                                              │
+                                       Dispatchers.IO.limitedParallelism(1) serializes
+                                                              ▼
+                                                    Elm327Client (AT/PID)
+                                                              ▼
+                                            MutableStateFlow<VehicleSnapshot>
+                                                              │
+                                   ┌──────────────────────────┼───────────────────┐
+                                   ▼                          ▼                   ▼
+                              rules/alerts               TripStore            health/pre-drive
 ```
 
-- **One owner per connection.** The phone foreground service, the watch app and the head-unit activity each own at most one session. A watch does not relay through the phone in v1.
-- **Serialized I/O.** All transport reads/writes run on a single-permit dispatcher; no `GlobalScope`, no unbounded `launch`.
-- **Structured concurrency.** A `SupervisorJob` per session; `close()` cancels children and closes the transport in `finally`.
-- **Backpressure.** Snapshots are conflated; alerts use a bounded `SharedFlow` (16, `DROP_OLDEST`) because a missed intermediate alert is acceptable, a blocked BLE callback is not.
-- **Storage.** Writes on `Dispatchers.IO`; trip journal appended per sample batch (≥ 1 s), finalised atomically on ignition-off/stop.
-- **No main-thread parsing.** Decoding and rule evaluation stay off the main dispatcher; Compose only renders state.
+- **One owner per connection.** Phone service, watch app and head-unit activity each own at most one session; a watch does not relay through the phone in v1.
+- **Serialized I/O.** All exchange calls run on a single-permit dispatcher; no `GlobalScope`.
+- **Structured concurrency.** A `SupervisorJob` per session; `disconnect()` cancels children and closes the transport in `finally`.
+- **Backpressure.** `StateFlow` conflates; alert lists are bounded (last N) rather than unbounded queues.
+- **Storage.** DataStore/trip-store writes on IO; finalisation is atomic.
+- **No main-thread parsing.** Decoding and rules stay off the main dispatcher; Compose only renders state.
 
 ### 9.2 Lifecycle
 
 | Surface | Owner | Start/stop | Process death |
 |---|---|---|---|
-| Phone | Foreground service (`connectedDevice`) | Starts on user connect or auto-connect; stops after 5 min idle with no trip; notification shows read-only status | Trip journal replays; status returns to Idle |
-| Watch | App + foreground service while riding/driving | On-demand; ambient mode pauses rendering, session continues briefly; stops on app exit | Last trip from local cache; no auto-reconnect storm |
-| Head unit | Activity, `keepScreenOn` | Starts on launch/resume; stops on pause/ignition off | No background work; reconnect on resume |
-| Demo | Same owner as the surface | Runs without permissions or hardware | Scenario restarts deterministically |
+| Phone | Foreground service (planned, `connectedDevice`) | Starts on connect/auto-connect; stops after idle with no trip; notification shows read-only status | Trip/state recovers from `TripStore`; status returns to disconnected |
+| Watch | App + foreground session while active | On-demand; ambient pauses rendering/polling; stops on exit | Last trip from local cache; no reconnect storm |
+| Head unit | Activity, `keepScreenOn` | Starts on launch/resume; stops on pause | No background work; reconnect on resume |
+| Demo | Same owner as surface | No permissions/hardware | Deterministic restart |
 
-Ignition-off detection is source-derived (voltage drop / no RPM + no speed for N seconds), not an Android lifecycle event. The engine must not end a trip merely because the screen turned off.
+Ignition-off is source-derived (no RPM/speed + voltage), not an Android lifecycle event. A screen-off must not end a trip.
 
 ---
 
 ## 10. Demo mode
 
-`SimulatedTelemetrySource` is part of `:core`, not a debug-only module. It provides:
+`SimulatedTelemetrySource` and `DemoVehicleConnection` are in `:core` (CORE_API):
 
-- A virtual clock and seeded generator for reproducible snapshots.
-- Scenarios: `idle`, `warmup`, `commute`, `overheat`, `lowVoltage`, `dtcStored`, `riderRide`, `sensorLoss`.
-- Fault injection: raise coolant, drop voltage, add a DTC, stop the sensor stream, corrupt a VK1 frame.
-- Capability profiles per line, so "unsupported" states are demoable.
-- The same `TelemetrySource` and `VehicleConnection` contracts as hardware; no UI branches except the demo badge.
-
-No AGPL simulator code is bundled. pad5's `tools/obd_sim.py` is an internal, AGPL-licensed bench aid only (`docs/recon/reuse.md` P10); it is not copied, modified for distribution, or shipped.
-
-Demo is the default CI path and the first-run experience when no adapter is configured (PRD PH-12, CORE-06).
+- Scenarios: `Normal`, `Overheat`, `LowBattery`, `Dtc`, `Riding`.
+- Deterministic tick (default 100 ms), plausible values, seeded trips in `history`, `lastTrip` available.
+- Offline, no permissions; the default for previews and "Explore demo" onboarding.
+- Fault injection is scenario-based in v0.1; richer injection is a backlog item.
+- No AGPL simulator code is bundled. pad5's `tools/obd_sim.py` is an internal, AGPL bench aid only (`docs/recon/reuse.md` P10).
 
 ---
 
@@ -544,22 +639,21 @@ Demo is the default CI path and the first-run experience when no adapter is conf
 ```text
         ┌──────────────┐        BLE         ┌──────────────────┐
         │ Galaxy Watch │◄──────────────────►│ ELM327 / ESP32   │
-        │ 4 (Wear OS)  │                    │ bridge / kit     │
+        │ 4 (Wear 30+) │                    │ bridge / kit     │
         └──────┬───────┘                    └──────────────────┘
                │ local cache (last trip, verdict, alert)
-               │ optional Data Layer sync (phase 2, phone present)
+               │ optional Data Layer sync (phase 2姠 phone present)
                ▼
         ┌──────────────┐
         │ Phone (opt.) │
         └──────────────┘
 ```
 
-- v1 is **standalone**: the watch connects directly to the last adapter/kit; it works with the phone absent (PRD W-02).
-- The watch runs the same `:core` engine with a reduced `ProductLineConfig` (fewer metrics, 2 Hz cap, short history).
-- **Dial-first navigation:** rotation pages through Status / Live / Trip (and Codes when present) with haptic detents and a visible indicator; swipe/tap reach the same destinations. No critical action is bezel-only, and devices without a bezel ignore rotary events. See [ADR-0005](../adr/0005-rotary-first-watch.md).
-- It stores only the last verdict/trip and active alert; full history and DTC catalog stay on the phone.
-- Trade-offs: duplicated BLE pairing/provisioning, battery cost, two connections if both surfaces are active. The adapter may accept only one central; the watch then shows `Degraded` rather than fighting for the link.
-- Phase 2 may add a phone relay/tile; that would supersede this section via a new ADR, not a silent change.
+- v1 is **standalone**: the watch connects directly to the last target; it works with the phone absent (PRD W-02). `wearable.standalone=true` is already in the manifest.
+- It runs the same `:core` engine with the Rider/Auto config, a slower poll profile and short history.
+- **Dial-first navigation:** rotation pages through Status / Live / Trip (and Codes when present) with haptic detents and a visible indicator; swipe/tap reach the same destinations. No critical action is bezel-only; devices without a bezel ignore rotary events ([ADR-0005](../adr/0005-rotary-first-watch.md)).
+- It stores only the last verdict/trip and active alerts; full history and DTC detail stay on the phone.
+- Trade-offs: duplicated pairing/provisioning, battery cost, and adapter single-central conflicts. The second central shows `Error`/busy rather than fighting.
 
 ---
 
@@ -567,73 +661,66 @@ Demo is the default CI path and the first-run experience when no adapter is conf
 
 | Constraint | Design response |
 |---|---|
-| Unknown aftermarket unit, API 26+, no GMS guarantee | No Play-services APIs; minSdk 26; test on Honor Pad 5 and the unit. |
-| Landscape, 1920×1200-class, glance distance | Large type, 3 primary fields, safe-area padding, no dense tables. |
-| Moving vehicle | No text entry, no settings, no scrolling; speed > 5 km/h or drive mode locks navigation. |
-| Night driving | Night palette, no white flash, max luminance cap, 30 fps acceptable. |
-| Modest GPU/RAM | No blur, no video, no dynamic colour, no heavy charts; static layout + value updates. |
-| Always powered but ignition-switched | Activity-scoped session; no boot receiver; stop on pause. |
-| Burn-in (panel unknown) | Avoid static bright blocks; subtle pixel shift/dim after idle `[PROVISIONAL]`. |
-| Single-purpose | Ambient dashboard only; no DTC catalog, no timeline, no setup. |
-| No rider build | `:app-headunit` declares only the `driver` flavor. |
+| Unknown aftermarket unit, API 26+, no GMS guarantee | No Play-services APIs; minSdk 26; test on Honor Pad 5 and the unit |
+| Landscape, 1920×1200-class, glance distance | Large type, ≤ 3 primary fields, safe-area padding, no dense tables |
+| Moving vehicle | No text entry/settings/scroll; speed > 5 km/h or drive mode locks navigation |
+| Night driving | Night palette, no white flash, luminance cap, 30 fps acceptable |
+| Modest GPU/RAM | No blur/video/dynamic colour/heavy charts |
+| Ignition-switched | Activity-scoped session; no boot receiver; stop on pause |
+| Burn-in (panel unknown) | Avoid static bright blocks; subtle shift/dim after idle `[PROVISIONAL]` |
+| Single purpose | Ambient dashboard only; no catalog/timeline/setup |
+| No rider build | `:app-headunit` has only the `driver` flavor |
 
 ---
 
 ## 13. Storage and privacy
 
-- **Local only.** Profiles, trips, timeline points and alert log live in app-private storage. No account, no upload, no ads SDK, no analytics SDK.
-- **Schema versioned** with a migration path; export is phase 2.
-- **Retention:** 30 trips or 30 days for the timeline, configurable later; raw journals are deleted after finalisation.
-- **Atomicity:** append-only journal + atomic rename/transaction; a crash leaves a recoverable partial.
-- **Sensitive data:** trips reveal location/time patterns; the app does not request location for storage, and any future export is user-initiated with a share sheet.
-- **DTC catalog** is a bundled curated table; no proprietary database is redistributed.
+- **Local only.** `SettingsRepository` stores DataStore Preferences; `TripStore` writes JSONL trip receipts in app-private storage (implementation in `:data`). Room is deferred to phase 2. No account, upload, ads or analytics SDK.
+- **Schema versioned**; export is phase 2.
+- **Retention:** `TripStore.recent(limit = 30)`; raw journals are not a frozen concept.
+- **Atomicity:** JSONL append is followed by an atomic finalise/rename; a crash may lose the tail, never corrupt a stored receipt.
+- **Sensitive data:** trips reveal location/time patterns; no location permission is used for storage; export is user-initiated later.
+- **DTC descriptions** are a curated bundled table; no proprietary database is redistributed.
 
 ---
 
-## 14. Build and CI topology
+## 14. Build and CI topology (actual)
 
-```text
-GitHub PR / push
-      │
-      ▼
-GitHub-hosted ubuntu-latest (JDK 17, Android SDK preinstalled)
-      │
-      ├── job: core-test    ./gradlew --no-daemon :core:testDebugUnitTest
-      ├── job: core-lint    ./gradlew --no-daemon :core:lintDebug
-      ├── job: assemble     ./gradlew --no-daemon \
-      │                       :app-phone:assembleDriverDebug :app-phone:assembleRiderDebug \
-      │                       :app-wear:assembleDriverDebug  :app-wear:assembleRiderDebug \
-      │                       :app-headunit:assembleDriverDebug
-      ├── job: app-lint     ./gradlew --no-daemon \
-      │                       :app-phone:lintDriverDebug :app-wear:lintDriverDebug \
-      │                       :app-headunit:lintDriverDebug
-      └── artifacts: debug APKs (paths below matrix)
+`.github/workflows/ci.yml` exists and runs one job on a GitHub-hosted `ubuntu-latest` runner:
+
+```yaml
+- JDK 17 (temurin)
+- android-actions/setup-android: platforms;android-36 build-tools;36.0.0
+- gradle/actions/setup-gradle
+- ./gradlew --no-daemon test lint assembleDebug
+- upload-artifact: name debug-apks, path apps/*/build/outputs/apk/**/*.apk
 ```
 
-| Variant | Task | APK path (planned) | App ID |
+That is the **exact CI command**; docs must not substitute a different command.
+
+| Variant | Gradle task | APK location (CI glob) | App ID |
 |---|---|---|---|
-| Auto phone | `:app-phone:assembleDriverDebug` | `app-phone/build/outputs/apk/driver/debug/app-phone-driver-debug.apk` | `dev.headunits.obd.driver` |
-| Rider phone | `:app-phone:assembleRiderDebug` | `app-phone/build/outputs/apk/rider/debug/app-phone-rider-debug.apk` | `dev.headunits.obd.rider` |
-| Auto watch | `:app-wear:assembleDriverDebug` | `app-wear/build/outputs/apk/driver/debug/app-wear-driver-debug.apk` | `dev.headunits.obd.driver` |
-| Rider watch | `:app-wear:assembleRiderDebug` | `app-wear/build/outputs/apk/rider/debug/app-wear-rider-debug.apk` | `dev.headunits.obd.rider` |
-| Auto head unit | `:app-headunit:assembleDriverDebug` | `app-headunit/build/outputs/apk/driver/debug/app-headunit-driver-debug.apk` | `dev.headunits.obd.driver.headunit` |
+| Auto phone | `:app-phone:assembleDriverDebug` | `apps/phone/build/outputs/apk/driver/debug/*.apk` | `dev.headunits.obd.driver` |
+| Rider phone | `:app-phone:assembleRiderDebug` | `apps/phone/build/outputs/apk/rider/debug/*.apk` | `dev.headunits.obd.rider` |
+| Auto watch | `:app-wear:assembleDriverDebug` | `apps/wear/build/outputs/apk/driver/debug/*.apk` | `dev.headunits.obd.driver` |
+| Rider watch | `:app-wear:assembleRiderDebug` | `apps/wear/build/outputs/apk/rider/debug/*.apk` | `dev.headunits.obd.rider` |
+| Auto head unit | `:app-headunit:assembleDriverDebug` | `apps/headunit/build/outputs/apk/driver/debug/*.apk` | `dev.headunits.obd.driver.headunit` |
 
 Rules:
 
-- No emulator, instrumentation, screenshot or device test in CI; those are bench/manual (TEST_PLAN §8).
-- No signing secrets in PR builds; debug artifacts only. Release signing is not configured (recon: the sibling keystore is 0 bytes).
-- Gradle wrapper 8.14.4 and JDK 17; dependency and wrapper caches via `actions/cache`/`setup-gradle` when the workflow is written.
-- The workflow is `.github/workflows/ci.yml` and is **not yet present**. The badge in README is a placeholder.
-- No local build requirement: contributors rely on CI artifacts ([ADR-0004](../adr/0004-simulation-first-github-actions.md)); local builds are allowed but not an acceptance step.
+- No emulator, instrumentation, screenshot or device tests in CI; those are bench/manual (TEST_PLAN §8).
+- No signing secrets; debug artifacts only. Release signing is not configured.
+- The first CI run failed on the original Compose/Wear pins; the corrected pins have **no recorded green run** in this workspace. The README badge reflects live status.
+- `:core` is pure JVM, so its tests run without an Android emulator; `:data`/`:ui`/apps use Android unit tests where applicable.
 
 ---
 
 ## 15. Diagnostics and observability
 
-- A local diagnostics screen (phone; optional watch) shows adapter identity, protocol, last init steps, poll cadence, error counts, dropped frames, snapshot age, demo flag and read-only status.
-- A bounded in-memory ring log (e.g., 500 lines) can be copied by the user; it is never uploaded.
-- No crash-reporting SDK in MVP; a crash leaves a local file the user may export in phase 2.
-- Metrics M1–M9 (PRD §10) are computed from local counters.
+- A local diagnostics screen (planned) shows adapter identity/protocol, init steps, poll cadence, error counts, snapshot age, demo flag and read-only status.
+- A bounded in-memory ring log (e.g., 500 lines) can be copied by the user; never uploaded.
+- No crash-reporting SDK in MVP.
+- Metrics M1–M9 (PRD §10) come from local counters.
 
 ---
 
@@ -641,24 +728,25 @@ Rules:
 
 | Item | Current design | Status | Validation |
 |---|---|---|---|
-| ELM327 transport set | BLE + TCP now; SPP fallback; mock always | `[PROVISIONAL]` | Bench with real adapters; SPP device variance |
-| ESP32 bridge | ESP32-S3-N16R8, BLE UART VK1, NUS UUIDs | `[PROVISIONAL]` | Runbook bench checks; UUID collision scan |
-| ESP32 sensor kit | Wheel hall sensor, NTC head temp, battery divider, MPU6050, optional GPS | `[PROVISIONAL]` | Sensor-kit runbook; calibration |
-| Direct CAN | TWAI listen-only, ISO 15765-4 11-bit/500k | Phase 2, `[PROVISIONAL]` | Pinout + scope + simulator |
+| ELM327 transports | BLE + TCP; SPP fallback; demo always | `[PROVISIONAL]` | Real adapters; SPP variance |
+| ESP32 bridge | ESP32-S3-N16R8, BLE UART, VK1 | `[PROVISIONAL]` | Bridge runbook; UUID collision scan |
+| ESP32 sensor kit | Hall speed, NTC temp, divider, MPU6050 | `[PROVISIONAL]` | Sensor-kit runbook; calibration |
+| Direct CAN | TWAI listen-only, ISO 15765-4 | Phase 2, `[PROVISIONAL]` | Pinout + scope + simulator |
 | HUD | BLE display, ambient dim | Phase 2, `[PROVISIONAL]` | Optical/legal bench |
-| Bike RPM | Ignition pickup or none | `[PROVISIONAL]` | Sensor-kit prototype |
+| Bike RPM | Ignition pickup or none | `[PROVISIONAL]` | Kit prototype |
 | Head unit | API 26+, no GMS | Assumption | Honor Pad 5 + actual unit |
 
-Any change to these requires updating the runbook and, if architectural, an ADR.
+Any change updates the runbook and, if architectural, an ADR.
 
 ---
 
 ## 17. Contract change policy
 
-1. `VehicleSnapshot`, `ConnectionStatus`, `ElmTransport`, `ObdConnection`, `TelemetrySource`, `VehicleConnection` and `ObdUiState` are public within the repo. Changes require a PR note and a TEST_PLAN update.
-2. A change that alters a product-level decision (transport, UI strategy, KMP, CI) adds a new ADR or supersedes an existing one; ADRs are never rewritten to hide history.
+1. `CORE_API.md` is frozen for v0.1. Its names/signatures change only with an ADR and a coordinated update across `:core`, `:data`, `:ui` and apps.
+2. This document must not invent fields or alternate types; it describes the frozen surface and marks planned behavior separately.
 3. New metrics are additive: add to `Metric`, map to a source, gate by capability, then render per line.
-4. New surfaces consume `ObdUiState`; they do not add a connection path.
+4. A change to transport/UI/KMP/CI strategy adds or supersedes an ADR; ADRs are not rewritten to hide history.
+5. New surfaces consume `VehicleUiState`; they do not add a connection path.
 
 ---
 
@@ -667,7 +755,8 @@ Any change to these requires updating the runbook and, if architectural, an ADR.
 | ADR | Decision |
 |---|---|
 | [0001](../adr/0001-android-first-compose.md) | Android-first Kotlin/Compose modules, not KMP, for v1 |
-| [0002](../adr/0002-transport-abstraction.md) | Transport abstraction: ELM327 BLE/TCP/SPP + mock now; direct CAN later; ESP32 BLE UART bridge |
+| [0002](../adr/0002-transport-abstraction.md) | Transport abstraction: ELM327 BLE/TCP/SPP + demo now; direct CAN later; ESP32 BLE UART |
 | [0003](../adr/0003-shared-core-surface-ui.md) | Shared engine + product-line configuration, per-surface UI; no fork |
 | [0004](../adr/0004-simulation-first-github-actions.md) | Simulation-first development, GitHub-hosted CI only |
 | [0005](../adr/0005-rotary-first-watch.md) | Rotary-first watch navigation with touch fallback |
+| [0006](../adr/0006-vk1-wire-format.md) | VK1 comma/equals, versioned, checksummed wire format |

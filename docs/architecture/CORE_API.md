@@ -2,7 +2,7 @@
 
 Package root: `dev.headunits.obd.core`.
 
-This is the contract shared by `:core`, `:data`, `:ui`, and the app modules. Implementations may add helpers, but must not rename or change these signatures without an ADR.
+This is the contract shared by `:core`, `:data`, `:ui`, and the app modules. Implementations may add helpers, but must not rename or change these signatures without an ADR. The VK1 wire format was amended by [ADR-0006](../adr/0006-vk1-wire-format.md) before implementation; the rest is frozen for v0.1.
 
 ## Product lines
 
@@ -90,6 +90,7 @@ data class ConnectionStatus(
     val message: String? = null,
 )
 
+// SPP is a provisional phone-side fallback (ADR-0002).
 sealed interface ConnectionTarget {
     data class Ble(
         val address: String,
@@ -98,6 +99,7 @@ sealed interface ConnectionTarget {
     ) : ConnectionTarget
 
     data class Tcp(val host: String, val port: Int = 35000) : ConnectionTarget
+    data class Spp(val address: String, val name: String = "") : ConnectionTarget   // provisional
     data class SensorBle(val address: String, val name: String = "") : ConnectionTarget
     data object Demo : ConnectionTarget
 }
@@ -283,11 +285,19 @@ data class PollingProfile(
 
 ## ESP32 sensor line protocol (VK1)
 
+Comma-separated `key=value` fields, explicit version, checksum, newline-terminated:
+
 ```
-VK1|<epochMillis>|<sequence>|speed=42|rpm=3200|engineTempC=78|batteryV=12.4|leanDeg=18|odometerKm=12345.6
+VK1,ver=1,seq=1234,t=1700000000000,spd=42,rpm=3200,tmp=78,bat=12.4,lean=18,odo=12345.6*09
 ```
 
-Keys map to Metric names (`speed` -> Speed, `rpm` -> Rpm, `engineTempC` -> EngineTempC, `batteryV` -> BatteryVolts, `leanDeg` -> LeanAngleDeg, `odometerKm` -> OdometerKm, `coolantC` -> CoolantC, `intakeC` -> IntakeC, `throttlePct` -> ThrottlePct, `fuelRateLph` -> FuelRateLph, `fuelLevelPct` -> FuelLevelPct, `loadPct` -> EngineLoadPct, `mafGps` -> MafGps, `stftPct` -> ShortFuelTrimPct, `ltftPct` -> LongFuelTrimPct). Unknown keys are ignored; a malformed line returns failure.
+- `ver` is mandatory and currently `1`; `seq` is monotonic per session; `t` is epoch milliseconds.
+- The payload ends with `*` + two uppercase hex digits: XOR of every byte before the `*`. A trailing `\n` is allowed and is not included in the checksum.
+- Fixed units: `spd` km/h, `rpm` rpm, `tmp`/`cool`/`intake` °C, `thr` %, `bat` V, `frate` L/h, `flevel` %, `load` %, `maf` g/s, `stft`/`ltft` %, `lean` degrees, `odo` km.
+- Keys map to `Metric`: `spd`→Speed, `rpm`→Rpm, `cool`→CoolantC, `tmp`→EngineTempC, `intake`→IntakeC, `thr`→ThrottlePct, `bat`→BatteryVolts, `frate`→FuelRateLph, `flevel`→FuelLevelPct, `load`→EngineLoadPct, `maf`→MafGps, `stft`→ShortFuelTrimPct, `ltft`→LongFuelTrimPct, `lean`→LeanAngleDeg, `odo`→OdometerKm.
+- Unknown keys are ignored (forward compatibility); a missing key means unsupported, never zero.
+- Validation: max 256-byte line, max 20 fields, numeric ranges checked by the consumer; a bad checksum, unsupported version, missing `ver`, or malformed field makes `parse` return `Result.failure`. Partial lines are discarded by the transport layer.
+- Framing on BLE UART: one line per notification or reassembled across notifications until `\n`; one central at a time in v1.
 
 ```kotlin
 data class SensorFrame(

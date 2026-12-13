@@ -14,22 +14,24 @@ Legend: `MUST` = MVP release blocker; `SHOULD` = MVP if bench allows, never bloc
 
 | ID | Item | Size | Acceptance | Depends on |
 |---|---|---|---|---|
-| C-01 | Module skeleton, contracts (`VehicleSnapshot`, `ConnectionStatus`, `VehicleConnection`, `ObdUiState`, `ElmTransport`) | M | Contracts compile; no UI dependency in `:core` | ADR-0001/0003 |
+| C-01 | Module skeleton, contracts (`VehicleSnapshot`, `ConnectionStatus`, `VehicleConnection`, `VehicleUiState` (brief: ObdUiState), `ElmTransport`) | M | Contracts compile; no UI dependency in `:core` | ADR-0001/0003 |
 | C-02 | `ProductLine`, `VehicleProfile`, `VehicleKind`, `Metric`, `MetricCapabilities` | S | Profile round-trips; unsupported metric is representable | C-01 |
 | C-03 | ELM327 line codec + PID decoder (Mode 01/03/07) | M | TEST_PLAN vectors pass | C-01 |
 | C-04 | ELM327 session: init, query, error taxonomy, re-init/backoff | M | Fake transport tests for init/retry/timeout | C-03 |
-| C-05 | `ElmTransport` implementations: BLE, TCP, mock | L | BLE/TCP compile; mock used by demo and CI | C-04 |
+| C-05 | `ElmTransport` implementations: BLE, TCP, SPP `[PROVISIONAL]`, in-memory fake | L | BLE/TCP compile; SPP degrades with a typed error; fake used by tests/demo | C-04 |
 | C-06 | Adaptive poll scheduler and capability bitmap discovery | M | Scheduler tests; unsupported PIDs skipped | C-04 |
-| C-07 | `SimulatedTelemetrySource`: idle/warm-up/spirited/overheat/low-voltage/fault injection | M | Deterministic snapshots; demo parity | C-02 |
-| C-08 | ESP32 VK1 line parser + validation | M | Parser vectors incl. checksum/framing/reconnect | C-02 |
+| C-07 | `SimulatedTelemetrySource`: Normal/Overheat/LowBattery/Dtc/Riding scenarios, deterministic clock | M | Deterministic snapshots; demo parity | C-02 |
+| C-08 | ESP32 VK1 line parser + validation | M | Parser vectors incl. version, checksum, framing, reconnect | C-02 |
 | C-09 | Rule engine: hysteresis, debounce, cooldown, dedup, severity | M | Alert tests | C-02 |
 | C-10 | Trip recorder, receipt builder, power-loss-safe finalisation | M | Trip tests; no corrupt trip | C-02 |
 | C-11 | Health assessment (`Good`/`Watch`/`Service` + reasons) | M | Reasons map to rules; no empty "Watch" | C-09 |
-| C-12 | Health timeline (30 trips / 30 days) | M | Empty state; battery/warm-up/coolant/DTC points | C-10 |
+| C-12 | Health/history view over the last 30 receipts | M | Empty state; battery/warm-up/coolant/DTC points derived from trips | C-10 |
 | C-13 | DTC catalog loader + curated seed table | M | Known/unknown code rendering | C-03 |
 | C-14 | Fuel economy from PID 5E or MAF; "not supported" fallback | S | Source labelled; no fake number | C-03 |
-| C-15 | Local storage (profile, trips, timeline, alert log) | M | Restart persistence; schema versioned | C-10 |
-| C-16 | `VehicleConnection` aggregate + `ObdUiState` mapping per line | M | One facade feeds all surfaces | C-04..C-15 |
+| C-15 | Local storage: `SettingsRepository` + `TripStore` implementations in `:data` (profile, last target, demo flag, trips) | M | Restart persistence; schema versioned; atomic trip writes | C-10 |
+| C-16 | `VehicleConnection` aggregate + `VehicleUiState` mapping per line (in `:ui`) | M | One facade feeds all surfaces; no second connection | C-04..C-15 |
+| C-17 | `:ui` shared components: verdict, alert row, metric formatting, capability hiding | M | Used by phone/watch/head unit without layout sharing | C-16 |
+| C-18 | `:data` DataStore settings + trip store tests | M | Round-trip/retention/atomicity tests | C-15 |
 
 ### 1.2 VKitchen Auto — phone (`:app-phone:driver`)
 
@@ -45,6 +47,7 @@ Legend: `MUST` = MVP release blocker; `SHOULD` = MVP if bench allows, never bloc
 | A-08 | Auto-connect to last adapter + reconnect UX | M | PH-13, CORE-08 | C-05, C-15 |
 | A-09 | Demo mode with persistent badge | S | PH-12 | C-07 |
 | A-10 | Settings: units, thresholds display, diagnostics screen | S | No hidden write actions | C-15 |
+| A-11 | Fuel economy + optional cost from a user-set local price | S | PH-11; cost hidden when price unset | C-14 |
 
 ### 1.3 VKitchen Auto — watch (`:app-wear:driver`)
 
@@ -87,7 +90,7 @@ Legend: `MUST` = MVP release blocker; `SHOULD` = MVP if bench allows, never bloc
 | X-01 | Read-only badge + safety copy on connection surfaces | S | PRD §9 / CORE-04 |
 | X-02 | Minimum accessibility (large type, icon+text severity, haptics) | S | PRD §9 |
 | X-03 | Strings externalised; en-IN first | S | No hardcoded UI copy in Compose |
-| X-04 | Planned CI workflow `.github/workflows/ci.yml` + artifact upload | M | Commands in PLAN.md pass |
+| X-04 | CI workflow `.github/workflows/ci.yml` + artifact upload (present; first run failed on pins, corrected) | M | `test lint assembleDebug` green |
 | X-05 | Unit test suite for core vectors (TEST_PLAN) | M | All Must vectors |
 | X-06 | Lint clean for all five variants | S | CI step |
 | X-07 | Docs kept consistent (README, PRD, ARCHITECTURE, ADRs, runbooks) | S | Doc review gate |
@@ -98,10 +101,7 @@ Legend: `MUST` = MVP release blocker; `SHOULD` = MVP if bench allows, never bloc
 
 | ID | Item | Why it can slip | Size |
 |---|---|---|---|
-| S-01 | SPP (Classic) phone fallback transport | Adapter availability and Android variance; BLE/TCP cover the demo | M |
-| S-02 | Fuel cost estimate (local fuel price) | Needs a price input UX; not core to the three moments | S |
 | S-03 | Per-metric threshold overrides (advanced) | Defaults are safer for v1; adds settings surface | S |
-| S-04 | Watch complication/tile | Phase 2 per product direction; status page is the MVP surface | M |
 | S-05 | Trip note/tagging | Nice for the diary; not needed to prove value | S |
 | S-06 | Vehicle profile import/export (file) | Local-only portability; conflicts with phase-2 export | S |
 | S-07 | Readiness monitor detail (Mode 01 PID 01) | Present in pre-drive summary; full monitor list is depth | S |
@@ -120,7 +120,9 @@ Phase 2 starts only after the MVP gates in [PLAN](../sdlc/PLAN.md) pass. Hardwar
 | P2-04 | **Logs/export** (CSV/JSON trip export, local share sheet; GPX later) | M | Data portability and mechanic conversations; no cloud. | Storage schema stable |
 | P2-05 | **Windshield HUD** (BLE display, auto-dim) `[PROVISIONAL]` | L | High value in the source (`kitchen/raw/esp32-1.md:10-13`), but optics, sunlight, power and regulation are unsolved. | Legal review + optical bench |
 | P2-06 | **Voice** (push-to-talk status query; no always-on mic) | L | Distraction-sensitive; only after glanceable UX is proven. Local STT preferred, no cloud. | Safety review |
-| P2-07 | Watch tile/complication (battery/health) | M | Ambient awareness without opening the app. | MVP watch battery data |
+| P2-07 | Watch tile/complication (battery/health) | M | Phase 2 per product direction; ambient awareness without opening the app. | MVP watch battery data |
+| P2-14 | OBDex compact DTC subset (CC0 data/MIT code) | S | Replaces the small curated catalog when license/quality reviewed; do not copy GPL/NC fixtures. | Catalog review |
+| P2-15 | Room storage for trips/timeline | M | DataStore Preferences + JSONL receipts are v0.1; Room when queries/history grow. | JSONL schema stable |
 | P2-08 | Multi-vehicle profiles | M | Household with two cars; local only. | Storage schema |
 | P2-09 | iOS/KMP client | L | Only if ADR-0001 revisit trigger fires. | Demand evidence |
 | P2-10 | Odometer/service reminders (local) | S | Natural extension of trip store; no cloud. | Trip store stable |

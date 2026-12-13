@@ -12,8 +12,7 @@ The development environment cannot build or run the product locally:
 
 - `ANDROID_HOME` points at a directory that does not exist; the real SDK is at `/opt/homebrew/share/android-commandlinetools` (`docs/recon/toolchain.md` §1, B1).
 - `adb` is not on PATH, no device is attached, and no emulator/system image/AVD is installed (`docs/recon/toolchain.md` §1, B2, B5).
-- The new project has no Gradle wrapper; the sibling wrapper (8.14.4) would have to be copied (`docs/recon/toolchain.md` B4).
-- Pins are not verified together; AGP 8.13.2 + Kotlin 2.4.20 + R8 9.1.57 are proven in the sibling, but the Compose BOM is not (`docs/recon/toolchain.md` §7).
+- The project now has its own Gradle wrapper (8.14.4), but the first CI run failed because the originally pinned Compose BOM/Wear Compose needed a newer compileSdk/AGP; the pins were corrected to Compose BOM 2026.06.01 / Wear Compose 1.6.2 and are not yet shown green.
 - The recon records the sibling's process rule "never build locally" as the one transferable idea (`docs/recon/reuse.md` H19).
 - Hardware (ELM327, ESP32, sensor kit, car, bike) is not available to CI, and must not be required to validate UI/logic.
 
@@ -23,8 +22,8 @@ Without a deliberate strategy, the project would either block on hardware or pro
 
 1. **Simulation-first.** `SimulatedTelemetrySource` lives in `:core` and implements the same `TelemetrySource`/`VehicleConnection` contracts as hardware. It supports deterministic scenarios and fault injection (ARCHITECTURE §10). Every MVP screen must be reachable in demo with no adapter, bike, sensor or permission.
 2. **Fake transports in unit tests.** `ElmTransport` has an in-memory fake; parser/scheduler/session tests never open Bluetooth or sockets.
-3. **CI on GitHub-hosted runners only.** `.github/workflows/ci.yml` runs on `ubuntu-latest` with JDK 17 and the preinstalled Android SDK. Commands are the exact set in ARCHITECTURE §14 and PLAN.md.
-4. **No emulator, instrumentation or screenshot tests in v1 CI.** CI covers JVM unit tests, lint and debug assembly for all five variants, then uploads APKs as artifacts.
+3. **CI on GitHub-hosted runners only.** `.github/workflows/ci.yml` exists and runs on `ubuntu-latest` with JDK 17 and Android SDK 36, executing exactly `./gradlew --no-daemon test lint assembleDebug`.
+4. **No emulator, instrumentation or screenshot tests in v1 CI.** CI covers unit tests, lint and debug assembly for all five variants (`assembleDebug`), then uploads `apps/*/build/outputs/apk/**/*.apk` as the `debug-apks` artifact.
 5. **No local build requirement.** Contributors and the owner may build locally, but acceptance is CI + artifact install. "Works on my machine" is not evidence.
 6. **No signing/secrets in CI yet.** Debug artifacts only; release signing is a separate, later decision (the recon found a 0-byte keystore, not a configured release path).
 7. **Bench/manual validation is explicit.** Hardware behavior (BLE, SPP, timing, electrical) is validated with the runbooks and TEST_PLAN bench checklists, and recorded in the field diary; CI green does not imply hardware correctness.
@@ -54,7 +53,7 @@ Without a deliberate strategy, the project would either block on hardware or pro
 - No automated performance/battery measurement; Rider gates are manual until a benchmark phase.
 - Hosted-runner limits (minutes, memory) may slow the full variant matrix; mitigation: cache Gradle, split jobs.
 - Network dependency for dependency resolution; mitigation: standard Gradle caches and pinned versions.
-- The workflow itself is unproven and may need iteration on the first PR; the README badge is a placeholder until then.
+- The workflow has run once and failed on the original Compose/Wear pins; the corrected pins still need a green run, and the badge reflects the live status.
 - No emulator means API-level UI behaviour (e.g., Android 8 BLE permission dialogs) is validated only on physical targets.
 
 **Mitigations**
@@ -70,4 +69,4 @@ Without a deliberate strategy, the project would either block on hardware or pro
 - CI minutes/cost make the 5-variant matrix impractical → split assemble jobs or cache more aggressively, not drop variants.
 - Release signing is needed → separate ADR with secret-management design.
 
-This ADR does not claim any workflow has run; the first green CI run is still future work.
+The first CI run happened and failed on the BOM/Wear pin mismatch; a green run on the corrected pins is still future work.

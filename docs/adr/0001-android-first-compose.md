@@ -11,8 +11,8 @@
 VKitchen has three Android surfaces (phone, Wear OS watch, Android head unit) and two product lines (Auto, Rider), all sharing one engine. The recon found:
 
 - The only reusable OBD code in the workspace is Android/Kotlin (`headunit-revived`, AGPL; `open-headunit-pad5`, AGPL), and the sibling head-unit project is a single-activity Android app (`docs/recon/reuse.md` §1, §6.1).
-- The installed toolchain is JDK 17, Gradle 8.14.4, AGP 8.13.2, Kotlin 2.4.20; Compose is the planned UI toolkit, with Wear Compose 1.7.2 for the watch (`docs/recon/toolchain.md` §2–§4).
-- There is **no iOS, desktop, web, or KMP asset** anywhere in the inspected workspace, and no evidence of demand (`docs/recon/reuse.md` §7; no watch/iOS code exists).
+- The installed toolchain is JDK 17, Gradle 8.14.4, AGP 8.13.2, Kotlin 2.4.20; Compose is the planned UI toolkit, with Wear Compose 1.6.2 for the watch (`docs/recon/toolchain.md` §2–§4; pins corrected after the first CI run).
+- There is **no iOS, desktop, web, or KMP asset** anywhere in the inspected workspace, and no evidence of demand (`docs/recon/reuse.md` §7; the watch has only a scaffold, no implementation).
 - BLE, foreground services, Wear APIs and head-unit behaviour are Android-specific; a KMP shared layer would still need Android-specific expect/actual code for most of the engine's I/O.
 
 Kotlin Multiplatform would add a second build target, a different test matrix, and a UI decision (Compose Multiplatform vs native SwiftUI) before the product has validated its three moments. The recon's own recommendation is a staged, read-only MVP validated first with a phone (`docs/recon/idea.md` §9, §13).
@@ -21,8 +21,8 @@ Kotlin Multiplatform would add a second build target, a different test matrix, a
 
 Build v1 as **Android-only Kotlin modules with Jetpack Compose and Wear Compose**:
 
-- `:core` is an Android library containing domain, protocol and engine code. Pure logic (decoder, VK1 parser, rules, trips) stays free of Android imports so it is JVM-testable.
-- `:app-phone`, `:app-wear`, `:app-headunit` are Android application modules with `rider`/`driver` flavors.
+- `:core` is a pure Kotlin/JVM library containing domain, protocol and engine code, with no Android imports. `:data` and `:ui` are Android libraries for storage/platform I/O and Compose state/shared UI.
+- `:app-phone`, `:app-wear`, `:app-headunit` are Android application modules with `driver`/`rider` flavors (head unit: `driver` only).
 - No KMP source sets, no iOS target, no Compose Multiplatform, no shared Swift module.
 - The engine's contracts (`VehicleSnapshot`, `ConnectionStatus`, `TelemetrySource`, `VehicleConnection`) are kept platform-neutral in shape so a future KMP extraction is possible without changing semantics.
 
@@ -41,7 +41,7 @@ Build v1 as **Android-only Kotlin modules with Jetpack Compose and Wear Compose*
 
 - One toolchain (JDK 17 / Gradle 8.14.4 / AGP 8.13.2 / Kotlin 2.4.20), matching the proven sibling pins (`docs/recon/toolchain.md` §4).
 - Direct access to Android BLE, foreground services, Wear Compose and head-unit APIs.
-- `:core` unit tests run on the JVM in GitHub Actions without an emulator.
+- `:core` unit tests run on the JVM in GitHub Actions without an emulator; `:data`/`:ui`/apps use Android unit tests where applicable.
 - Faster path to a demoable MVP and to the Rider line, which reuses the same engine.
 
 **Negative / risks**

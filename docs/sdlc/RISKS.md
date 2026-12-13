@@ -39,9 +39,9 @@
 | R-07 | Head-unit constraints (API 26, no GMS, unknown unit) | High | Medium | Honor Pad 5 + actual unit matrix; no GMS APIs; ambient-only UI |
 | R-08 | No local device/emulator; hardware not testable locally | High | Medium | GitHub CI + physical bench matrix; demo-first |
 | R-09 | Safety/regulatory overreach (HUD, camera alerts, OBD claims) | Medium | High | Read-only, no ADAS claims, legal review before phase 2 |
-| R-10 | Android 16 local-network block for TCP ELM327 | Medium | Medium | Verify on API 36; typed error; BLE/demo fallback |
+| R-10 | Target-37 local-network change for TCP ELM327 | Low | Medium | Target 36 works with INTERNET; handle target-37 permission on migration |
 | R-11 | BLE permission split (API 26 vs 31+) breaks scanning | High | Medium | Permission matrix tests on both devices; in-context requests |
-| R-12 | Rider sensor calibration drifts / install is unreliable | High | Medium | Calibration flow, reference-probe bench, quality flags |
+| R-12 | Rider sensor calibration drifts / install is unreliable | High | Medium | Calibration flow, reference-probe bench, honest nulls |
 | R-13 | Product-line scope creep or engine fork | Medium | High | ADR-0003 configuration rule; architecture test; no duplicate classes |
 | R-14 | DTC catalog licensing/quality | Medium | Medium | Curated open table; unknown-code fallback; license check |
 | R-15 | CI green hides hardware failure | High | Medium | Bench checklists + field diary as release gates; never claim otherwise |
@@ -52,6 +52,8 @@
 | R-20 | Privacy exposure via trips/location | Low | High | Local-only storage, no location permission, user-initiated export |
 | R-21 | Watch rotary-only interaction excludes some users | Medium | Medium | Touch/swipe/tap parity; no bezel-only action; ADR-0005 tests |
 | R-22 | Rider resource gates fail (size/startup/battery) | Medium | Medium | Dependency review, CI size check, measured baselines |
+| R-23 | Contract/docs drift from `CORE_API` | High | Medium | CORE_API is authoritative; same-PR doc updates; G0 check |
+| R-24 | Third-party OBD/DTC/BLE dependency licensing | Medium | High | Clean-room parser; reference-only libs; license review |
 
 ---
 
@@ -123,9 +125,9 @@
 
 ### R-10 — Android 16 local-network behaviour
 
-- **Evidence:** API 36 local-network permission/behaviour change; TCP ELM327 is a LAN connection; not tested (`PRD` Q13).
-- **Mitigation:** Verify on API 36; typed `LocalNetworkBlocked`; explain and keep BLE/demo; make TCP an advanced path if needed.
-- **Trigger:** TCP cannot connect without a permission the product cannot justify.
+- **Evidence:** At target 36, TCP works with `INTERNET`; `ACCESS_LOCAL_NETWORK` matters only when targeting 37. The current manifest declares `INTERNET` and no target-37 permission.
+- **Mitigation:** Keep target 36 for now; before raising targetSdk to 37, add/verify the local-network permission and a denial state; keep BLE/demo fallback.
+- **Trigger:** A target-37 migration is proposed.
 - **Owner:** engineering.
 
 ### R-11 — BLE permission split
@@ -138,7 +140,7 @@
 ### R-12 — Rider sensor calibration/install
 
 - **Evidence:** No sensor kit exists; recon has no pinout/calibration; bike has no ECU (`kitchen/raw/esp32-1.md:21`; `docs/recon/idea.md` §10.3).
-- **Mitigation:** Wheel circumference/IMU/divider calibration; reference-probe bench; quality flags; removable, fused install; runbook; no safety claims.
+- **Mitigation:** Wheel circumference/IMU/divider calibration; reference-probe bench; honest nulls/missing-data handling; removable, fused install; runbook; no safety claims.
 - **Trigger:** Speed error > 2%, lean drift > 2°, temp offset unstable.
 - **Owner:** hardware/engineering.
 
@@ -172,9 +174,9 @@
 
 ### R-17 — Unverified toolchain pins
 
-- **Evidence:** AGP 8.13.2 + Kotlin 2.4.20 + R8 9.1.57 proven in sibling; Compose BOM 2026.12.00 and Wear 1.7.2 not verified together (`docs/recon/toolchain.md` §7).
-- **Mitigation:** First CI PR validates; pin changes isolated; fall back to the sibling-proven set if BOM fails.
-- **Trigger:** Dependency resolution or compile failure on first build.
+- **Evidence:** The first CI run failed because Compose BOM 2026.12.00 / Wear Compose 1.7.2 require compileSdk 37 + AGP 9; pins were corrected to Compose BOM 2026.06.01 and Wear Compose 1.6.2 for compileSdk 36 / AGP 8.13.2. A green run on the corrected pins is not yet recorded.
+- **Mitigation:** Keep pins in the version catalog, isolate future upgrades, and require a green CI run before claiming compatibility; do not combine a BOM upgrade with feature work.
+- **Trigger:** Dependency resolution, compile or lint failure on the corrected pins.
 - **Owner:** engineering.
 
 ### R-18 — VK1 UUID collision/protocol confusion
@@ -210,6 +212,22 @@
 - **Evidence:** Rider must be lighter; shared dependencies can leak in (ADR-0003).
 - **Mitigation:** Dependency review, CI APK size check, startup/battery measurement in phase 4; trim features, not fork.
 - **Trigger:** APK > 8 MB debug or cold start > 1.5 s `[PROVISIONAL]`.
+- **Owner:** engineering.
+
+### R-24 — Third-party OBD/DTC/dependency licensing
+
+- **Evidence:** `obd-java-api` 1.0 is Apache-2.0 but archived/2017 and blocking-stream shaped; AndroidOBD 1.9.0 is minSdk 28 with license ambiguity; OBDex is CC0 data/MIT code; Nordic BLE is BSD-3.
+- **Impact:** License contamination, stale code, or a dependency that forces a higher minSdk.
+- **Mitigation:** Thin clean-room parser; obd-java-api reference-only; reject AndroidOBD; OBDex compact subset only after review; Nordic BLE with notice; no GPL/NC fixtures.
+- **Trigger:** Any proposal to add an OBD/DTC library.
+- **Owner:** engineering/legal reviewer.
+
+### R-23 — Contract/documentation drift
+
+- **Evidence:** The repo gained Gradle modules and a frozen `CORE_API.md` while product docs were being written; an early docs draft used different module names, CI commands and VK1 format.
+- **Impact:** Contributors implement against stale docs; tests assert the wrong signatures; two wire formats appear.
+- **Mitigation:** `CORE_API.md` is the single authority; docs link to it and must be updated in the same PR as a contract change; the docs baseline check (PLAN G0) verifies module names, CI command, VK1 format and app IDs; ADR-0006 records the VK1 amendment.
+- **Trigger:** Any doc/API mismatch or a second parser implementation.
 - **Owner:** engineering.
 
 ---
