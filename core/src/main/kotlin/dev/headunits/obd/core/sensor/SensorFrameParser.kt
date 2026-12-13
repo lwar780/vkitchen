@@ -8,7 +8,7 @@ import java.time.Instant
  * can add channels without breaking an older app. A malformed header is a failure.
  */
 object SensorFrameParser {
-    private val keys: Map<String, Metric> = mapOf(
+    private val metricByKey: Map<String, Metric> = mapOf(
         "speed" to Metric.Speed,
         "rpm" to Metric.Rpm,
         "coolantC" to Metric.CoolantC,
@@ -35,11 +35,11 @@ object SensorFrameParser {
         }
         val timestamp = parts[1].toLongOrNull()?.let(Instant::ofEpochMilli) ?: receivedAt
         val sequence = parts[2].toLongOrNull()
-        val values = buildMap {
+        val values = buildMap<Metric, Double> {
             parts.drop(3).forEach { token ->
                 val eq = token.indexOf('=')
                 if (eq <= 0) return@forEach
-                val metric = keys[token.substring(0, eq)] ?: return@forEach
+                val metric = metricByKey[token.substring(0, eq)] ?: return@forEach
                 val value = token.substring(eq + 1).toDoubleOrNull() ?: return@forEach
                 put(metric, value)
             }
