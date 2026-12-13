@@ -6,6 +6,7 @@ import dev.headunits.obd.core.connection.VehicleConnection
 import dev.headunits.obd.core.model.Alert
 import dev.headunits.obd.core.model.ConnectionStatus
 import dev.headunits.obd.core.model.ConnectionTarget
+import dev.headunits.obd.core.model.ConnectionTarget
 import dev.headunits.obd.core.model.DiagnosticTroubleCode
 import dev.headunits.obd.core.model.HealthAssessment
 import dev.headunits.obd.core.model.HealthState
@@ -35,6 +36,7 @@ data class VehicleUiState(
     val alerts: List<Alert> = emptyList(),
     val dtcs: List<DiagnosticTroubleCode> = emptyList(),
     val demoMode: Boolean = true,
+    val lastTarget: ConnectionTarget? = null,
     val busy: Boolean = false,
 )
 
@@ -89,6 +91,9 @@ class VehicleViewModel(
         }
         viewModelScope.launch {
             settings.demoMode.collect { v -> _state.update { it.copy(demoMode = v) } }
+        }
+        viewModelScope.launch {
+            settings.lastTarget.collect { v -> _state.update { it.copy(lastTarget = v) } }
         }
     }
 

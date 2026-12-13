@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
@@ -123,7 +124,7 @@ private fun WearApp(state: VehicleUiState, onAction: (VehicleAction) -> Unit) {
     ) {
         HorizontalPager(state = pagerState, modifier = Modifier.fillMaxSize()) { page ->
             when (page) {
-                0 -> WearStatusPage(state)
+                0 -> WearStatusPage(state, onAction)
                 1 -> WearLivePage(state)
                 else -> WearTripPage(state.lastTrip)
             }
@@ -147,7 +148,7 @@ private fun WearApp(state: VehicleUiState, onAction: (VehicleAction) -> Unit) {
 }
 
 @Composable
-private fun WearStatusPage(state: VehicleUiState) {
+private fun WearStatusPage(state: VehicleUiState, onAction: (VehicleAction) -> Unit) {
     val listState = rememberScalingLazyListState()
     ScalingLazyColumn(
         state = listState,
@@ -191,6 +192,16 @@ private fun WearStatusPage(state: VehicleUiState) {
                     textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth(),
                 )
+            }
+        }
+        if (state.connection.state == ConnectionState.Disconnected) {
+            item {
+                Button(onClick = {
+                    val target = state.lastTarget
+                    onAction(if (target != null) VehicleAction.Connect(target) else VehicleAction.StartDemo)
+                }) {
+                    Text(if (state.lastTarget != null) "Connect adapter" else "Start demo", fontSize = 11.sp)
+                }
             }
         }
         item { Text("Rotate bezel · Status / Live / Trip", color = VKitchenColors.Muted, fontSize = 8.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) }
