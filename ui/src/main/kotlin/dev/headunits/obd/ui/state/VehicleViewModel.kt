@@ -6,7 +6,6 @@ import dev.headunits.obd.core.connection.VehicleConnection
 import dev.headunits.obd.core.model.Alert
 import dev.headunits.obd.core.model.ConnectionStatus
 import dev.headunits.obd.core.model.ConnectionTarget
-import dev.headunits.obd.core.model.ConnectionTarget
 import dev.headunits.obd.core.model.DiagnosticTroubleCode
 import dev.headunits.obd.core.model.HealthAssessment
 import dev.headunits.obd.core.model.HealthState
