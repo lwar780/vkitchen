@@ -53,7 +53,7 @@ Without a deliberate strategy, the project would either block on hardware or pro
 - No automated performance/battery measurement; Rider gates are manual until a benchmark phase.
 - Hosted-runner limits (minutes, memory) may slow the full variant matrix; mitigation: cache Gradle, split jobs.
 - Network dependency for dependency resolution; mitigation: standard Gradle caches and pinned versions.
-- The workflow has run once and failed on the original Compose/Wear pins; the corrected pins still need a green run, and the badge reflects the live status.
+- The workflow failed on the original Compose/Wear pins, then passed on the corrected pins; the badge reflects live status.
 - No emulator means API-level UI behaviour (e.g., Android 8 BLE permission dialogs) is validated only on physical targets.
 
 **Mitigations**
@@ -69,4 +69,4 @@ Without a deliberate strategy, the project would either block on hardware or pro
 - CI minutes/cost make the 5-variant matrix impractical → split assemble jobs or cache more aggressively, not drop variants.
 - Release signing is needed → separate ADR with secret-management design.
 
-The first CI run happened and failed on the BOM/Wear pin mismatch; a green run on the corrected pins is still future work.
+The first CI run failed on the BOM/Wear pin mismatch; the corrected pins now have a green run on `main`.

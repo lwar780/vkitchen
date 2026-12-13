@@ -167,7 +167,7 @@ The workflow is `.github/workflows/ci.yml`. It runs on GitHub-hosted `ubuntu-lat
 ./gradlew --no-daemon test lint assembleDebug
 ```
 
-It uploads `apps/*/build/outputs/apk/**/*.apk` as the `debug-apks` artifact (retention 14 days). There are no emulator, instrumentation or device tests in CI; those are bench/manual ([ADR-0004](docs/adr/0004-simulation-first-github-actions.md), [TEST_PLAN](docs/sdlc/TEST_PLAN.md)).
+It uploads `apps/*/build/outputs/apk/**/*.apk` as the `debug-apks` artifact (retention 14 days). The current `main` run is green and produces five APKs: phone rider/driver, wear rider/driver, and head-unit driver. There are no emulator, instrumentation or device tests in CI; those are bench/manual ([ADR-0004](docs/adr/0004-simulation-first-github-actions.md), [TEST_PLAN](docs/sdlc/TEST_PLAN.md)).
 
 Useful per-module checks while working (same tasks, narrower scope):
 

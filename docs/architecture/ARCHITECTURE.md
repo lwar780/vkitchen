@@ -1,6 +1,6 @@
 # VKitchen — Architecture
 
-**Status:** pre-alpha scaffold. Module skeletons, Gradle files, the CI workflow and the frozen core API exist; implementations and UI screens are placeholders. **No verified build or test result is recorded in this workspace.**
+**Status:** pre-alpha vertical slice. The shared engine, data layer, adaptive UI, and three app shells are implemented. GitHub Actions is green on `main`: tests, lint, and all five flavor APKs build successfully. Hardware/bench validation is still pending.
 **Scope:** VKitchen Core engine, VKitchen Auto (four-wheeler), VKitchen Rider (two-wheeler).
 **Authoritative contract:** [`docs/architecture/CORE_API.md`](CORE_API.md) (frozen for v0.1). If this document and CORE_API disagree, CORE_API wins.
 **Sources:** `docs/recon/idea.md`, `docs/recon/reuse.md`, `docs/recon/toolchain.md`, `kitchen/raw/esp32-1.md` (local-only).
@@ -122,7 +122,7 @@ The shared engine is intentional, but Rider's size/startup gates still need enfo
 - If Rider still misses its gate, extract an optional `:feature-obd-depth` module rather than forking the engine. Record that as a new ADR.
 - Manual DI (constructors/factories) keeps optional dependencies out of Rider; no DI framework.
 
-Pins (actual catalog): Gradle wrapper 8.14.4, JDK 17, AGP 8.13.2, Kotlin 2.4.20, Compose BOM 2026.06.01 (Material3 1.4.0, Compose UI 1.11.4), Wear Compose 1.6.2, compile/target 36, build-tools 36.0.0. They have not been verified together in this workspace (`docs/recon/toolchain.md` §7).
+Pins (actual catalog): Gradle wrapper 8.14.4, JDK 17, AGP 8.13.2, Kotlin 2.4.20, Compose BOM 2026.06.01 (Material3 1.4.0, Compose UI 1.11.4), Wear Compose 1.6.2, compile/target 36, build-tools 36.0.0. They are verified together by the green GitHub Actions run on `main` (`docs/recon/toolchain.md` §7).
 
 ---
 
@@ -710,7 +710,7 @@ Rules:
 
 - No emulator, instrumentation, screenshot or device tests in CI; those are bench/manual (TEST_PLAN §8).
 - No signing secrets; debug artifacts only. Release signing is not configured.
-- The first CI run failed on the original Compose/Wear pins; the corrected pins have **no recorded green run** in this workspace. The README badge reflects live status.
+- The first CI run failed on the original Compose/Wear pins; the corrected pins (Compose BOM 2026.06.01, Wear Compose 1.6.2) have a recorded green run on `main`. The README badge reflects live status.
 - `:core` is pure JVM, so its tests run without an Android emulator; `:data`/`:ui`/apps use Android unit tests where applicable.
 
 ---

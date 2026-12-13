@@ -12,9 +12,10 @@ import java.io.File
 
 /** Local JSONL trip log. Small, append-only, and easy to export; Room is phase 2. */
 class JsonTripStore(
-    context: Context,
-    private val file: File = File(context.filesDir, "trips.jsonl"),
+    private val file: File,
 ) : TripStore {
+    constructor(context: Context) : this(File(context.filesDir, "trips.jsonl"))
+
     private val json = Json { ignoreUnknownKeys = true }
     private val mutex = Mutex()
 

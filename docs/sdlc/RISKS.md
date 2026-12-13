@@ -174,7 +174,7 @@
 
 ### R-17 — Unverified toolchain pins
 
-- **Evidence:** The first CI run failed because Compose BOM 2026.12.00 / Wear Compose 1.7.2 require compileSdk 37 + AGP 9; pins were corrected to Compose BOM 2026.06.01 and Wear Compose 1.6.2 for compileSdk 36 / AGP 8.13.2. A green run on the corrected pins is not yet recorded.
+- **Evidence:** The first CI run failed because Compose BOM 2026.12.00 / Wear Compose 1.7.2 require compileSdk 37 + AGP 9; pins were corrected to Compose BOM 2026.06.01 and Wear Compose 1.6.2 for compileSdk 36 / AGP 8.13.2. A green run on the corrected pins is recorded on `main`.
 - **Mitigation:** Keep pins in the version catalog, isolate future upgrades, and require a green CI run before claiming compatibility; do not combine a BOM upgrade with feature work.
 - **Trigger:** Dependency resolution, compile or lint failure on the corrected pins.
 - **Owner:** engineering.
