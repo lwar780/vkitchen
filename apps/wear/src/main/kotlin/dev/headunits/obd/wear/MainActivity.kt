@@ -109,7 +109,11 @@ private fun WearApp(state: VehicleUiState, onAction: (VehicleAction) -> Unit) {
             .fillMaxSize()
             .background(Color.Black)
             .onRotaryScrollEvent { event ->
-                scope.launch { pagerState.scrollBy(event.verticalScrollPixels * 1.4f) }
+                if (kotlin.math.abs(event.verticalScrollPixels) > 2f) {
+                    val direction = if (event.verticalScrollPixels > 0) 1 else -1
+                    val target = (pagerState.currentPage + direction).coerceIn(0, 2)
+                    scope.launch { pagerState.animateScrollToPage(target) }
+                }
                 true
             },
     ) {
